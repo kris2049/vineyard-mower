@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vineyard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:Arial}
+h2{color:#e0e0e0;margin-bottom:5px}
+.hint{color:#666;font-size:12px;margin-bottom:10px}
+.speed-bar{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+.speed-bar label{color:#aaa;font-size:14px}
+.speed-bar input{width:150px}
+.speed-bar span{color:#0ff;font-weight:bold;min-width:36px}
+.pad{display:grid;grid-template-columns:80px 80px 80px;grid-template-rows:80px 80px 80px;gap:6px}
+.btn{background:#16213e;border:2px solid #0f3460;border-radius:12px;color:#e0e0e0;font-size:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.btn:active,.btn.pressed{background:#0f3460;border-color:#00d4ff}
+.btn.up{grid-column:2;grid-row:1}
+.btn.left{grid-column:1;grid-row:2}
+.btn.stop{grid-column:2;grid-row:2;background:#3a0a0a;border-color:#600;font-size:16px}
+.btn.right{grid-column:3;grid-row:2}
+.btn.down{grid-column:2;grid-row:3}
+.wifi-btn{position:fixed;top:10px;right:10px;background:#16213e;border:1px solid #0f3460;color:#aaa;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wifi-btn.connected{color:#0f0;border-color:#0f0}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:10}
+.modal.show{display:flex}
+.modal-box{background:#16213e;padding:20px;border-radius:12px;width:340px;max-height:80vh;overflow-y:auto;color:#e0e0e0}
+.modal-box h3{margin-bottom:12px;font-size:16px}
+.ap-list{list-style:none;max-height:260px;overflow-y:auto;margin-bottom:10px}
+.ap-list li{padding:10px;border-bottom:1px solid #0f3460;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.ap-list li:hover{background:#0f3460}
+.ap-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-rssi{color:#0ff;margin-left:10px;min-width:40px;text-align:right}
+.ap-lock{color:#aaa;margin-left:6px;font-size:12px}
+.selected{background:#0f3460!important;border-left:3px solid #0ff}
+.pw-row{margin:10px 0}
+.pw-row input{width:100%;padding:8px;border:1px solid #0f3460;border-radius:6px;background:#1a1a2e;color:#fff;font-size:14px}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn-scan{background:#0f3460;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-size:14px}
+.btn-connect{background:#00aa44;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-size:14px}
+.btn-cancel{background:#333;color:#aaa;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-size:14px}
+.msg{font-size:13px;margin-top:8px}
+.msg.ok{color:#0f0}
+.msg.err{color:#f44}
+</style>
+</head>
+<body>
+<h2>Vineyard</h2>
+<div class="hint" id="hint">WASD/Arrows: move | Space: stop | Click buttons</div>
+<div class="speed-bar"><label>Speed</label><input type="range" id="speed" min="200" max="1023" value="600"><span id="spdVal">600</span></div>
+<div class="pad" id="pad">
+<button class="btn up" id="btnUp">U</button>
+<button class="btn left" id="btnLeft">L</button>
+<button class="btn stop" id="btnStop">STOP</button>
+<button class="btn right" id="btnRight">R</button>
+<button class="btn down" id="btnDown">D</button>
+</div>
+<button class="wifi-btn" id="wifiBtn" onclick="openWifi()">WiFi</button>
+
+<div class="modal" id="modal">
+<div class="modal-box">
+<h3>WiFi Manager</h3>
+<div class="msg" id="statusMsg" style="margin-bottom:10px"></div>
+<button class="btn-scan" onclick="doScan()">Scan</button>
+<ul class="ap-list" id="apList"></ul>
+<div class="pw-row"><input id="pwInput" type="password" placeholder="Password"></div>
+<div class="btn-row">
+<button class="btn-connect" onclick="doConnect()">Connect</button>
+<button class="btn-cancel" onclick="closeWifi()">Close</button>
+</div>
+<div class="msg" id="msg"></div>
+</div>
+</div>
+
+<script>
+// ===== State =====
+var speed = 600;
+var sendTimer = null;
+var currentAct = null;
+var activeKey = null;
+var abortCtrl = null;
+var spd = document.getElementById('speed');
+var hint = document.getElementById('hint');
+spd.oninput = function(){ speed = this.value; document.getElementById('spdVal').textContent = speed; };
+
+// ===== Network =====
+function fetchCmd(act){
+ abortCtrl = new AbortController();
+ fetch('/cmd?act=' + act + '&spd=' + speed, {signal: abortCtrl.signal}).catch(function(){});
+}
+function fetchStop(){
+ if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
+ fetch('/stop').catch(function(){});
+ // 二次确认, 覆盖延迟到达的旧请求
+ setTimeout(function(){ fetch('/stop').catch(function(){}); }, 200);
+}
+
+// ===== Timer =====
+function startTimer(act){
+ currentAct = act;
+ if (sendTimer) return;
+ sendTimer = setInterval(function(){
+  if (currentAct) fetchCmd(currentAct);
+  else { clearInterval(sendTimer); sendTimer = null; }
+ }, 150);
+}
+
+function stopTimer(){
+ currentAct = null;
+ if (sendTimer) { clearInterval(sendTimer); sendTimer = null; }
+ fetchStop();
+}
+
+// ===== Buttons =====
+function bindBtn(id){
+ var b = document.getElementById(id);
+ var act = id.replace('btn','').toLowerCase();  // btnUp -> up
+ b.addEventListener('mousedown', function(e){
+  e.preventDefault();
+  startTimer(act);
+  hint.textContent = 'Button: ' + act;
+ });
+ b.addEventListener('touchstart', function(e){
+  e.preventDefault();
+  startTimer(act);
+  hint.textContent = 'Button: ' + act;
+ });
+}
+['btnUp','btnDown','btnLeft','btnRight'].forEach(bindBtn);
+
+document.getElementById('btnStop').addEventListener('click', function(){
+ stopTimer();
+ hint.textContent = 'WASD/Arrows: move | Space: stop';
+});
+
+// Mouse/touch release anywhere -> stop
+document.addEventListener('mouseup', function(){
+ stopTimer();
+ hint.textContent = 'WASD/Arrows: move | Space: stop';
+});
+document.addEventListener('touchend', function(){ stopTimer(); });
+document.addEventListener('touchcancel', function(){ stopTimer(); });
+
+// ===== Keyboard =====
+var keyMap = {
+ 'w': 'up', 'arrowup': 'up',
+ 's': 'down', 'arrowdown': 'down',
+ 'a': 'left', 'arrowleft': 'left',
+ 'd': 'right', 'arrowright': 'right'
+};
+
+document.addEventListener('keydown', function(e){
+ var k = e.key.toLowerCase();
+ if (k === ' ') {
+  e.preventDefault();
+  stopTimer();
+  activeKey = null;
+  hint.textContent = 'WASD/Arrows: move | Space: stop';
+  return;
+ }
+ var act = keyMap[k];
+ if (act && act !== activeKey) {
+  activeKey = act;
+  startTimer(act);
+  hint.textContent = 'Keyboard: ' + act + ' (release to stop)';
+ }
+});
+
+document.addEventListener('keyup', function(e){
+ var k = e.key.toLowerCase();
+ if (keyMap[k] === activeKey) {
+  stopTimer();
+  activeKey = null;
+  hint.textContent = 'WASD/Arrows: move | Space: stop';
+ }
+});
+
+// ===== Safety: tab hidden -> stop =====
+document.addEventListener('visibilitychange', function(){
+ if (document.hidden) stopTimer();
+});
+
+// ===== WiFi =====
+var LS = 'vineyard_wifi';
+function loadPw(){ try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}} }
+function savePw(ssid,pw){ var p=loadPw(); p[ssid]=pw; localStorage.setItem(LS,JSON.stringify(p)); }
+function openWifi(){ document.getElementById('modal').classList.add('show'); updateStatus(); doScan(); }
+function closeWifi(){ document.getElementById('modal').classList.remove('show'); }
+function showMsg(t,c){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(c||''); }
+
+function updateStatus(){
+ fetch('/status').then(function(r){return r.json()}).then(function(d){
+  var b=document.getElementById('wifiBtn'), s=document.getElementById('statusMsg');
+  if(d.ssid){ b.textContent=d.ssid; b.className='wifi-btn connected';
+   s.textContent='Connected: '+d.ssid+'  IP: '+d.ip+'  RSSI: '+d.rssi+'dBm'; }
+  else{ b.textContent='WiFi'; b.className='wifi-btn'; s.textContent='Not connected'+(d.ap?' - join hotspot '+d.ap:''); }
+ });
+}
+setInterval(updateStatus, 5000);
+
+function doScan(){
+ showMsg('Scanning...');
+ fetch('/scan').then(function(r){return r.json()}).then(function(d){
+  var list=document.getElementById('apList'), pw=loadPw();
+  list.innerHTML=''; window._selAp=''; window._selAuth=0;
+  d.aps.forEach(function(ap){
+   var li=document.createElement('li');
+   li.innerHTML='<span class="ap-name">'+ap.ssid+'</span><span class="ap-lock">'+(ap.auth>0?'[lock]':'')+'</span><span class="ap-rssi" style="color:'+(ap.rssi>-50?'#0f0':ap.rssi>-70?'#ff0':'#f44')+'">'+ap.rssi+'dBm</span>';
+   li.onclick=function(){
+    document.querySelectorAll('.ap-list li').forEach(function(l){l.classList.remove('selected')});
+    li.classList.add('selected'); window._selAp=ap.ssid; window._selAuth=ap.auth;
+    document.getElementById('pwInput').value=pw[ap.ssid]||'';
+   };
+   list.appendChild(li);
+  });
+  showMsg(d.aps.length+' networks found','ok');
+ }).catch(function(){showMsg('Scan failed','err')});
+}
+
+function doConnect(){
+ if(!window._selAp){showMsg('Select a network','err');return}
+ var pw=document.getElementById('pwInput').value;
+ if(window._selAuth>0&&!pw){showMsg('Password required','err');return}
+ savePw(window._selAp,pw);
+ showMsg('Connecting...','ok');
+ fetch('/connect',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'ssid='+encodeURIComponent(window._selAp)+'&pass='+encodeURIComponent(pw)})
+ .then(function(r){return r.text()}).then(function(t){
+  if(t==='OK'){showMsg('OK! Switching...','ok');setTimeout(function(){closeWifi();updateStatus()},2000)}
+  else showMsg(t,'err');
+ });
+}
+</script>
+</body>
+</html>

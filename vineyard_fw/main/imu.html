@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>IMU Monitor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;padding:16px}
+.header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#f44;transition:background .3s}
+.dot.on{background:#2ea043;box-shadow:0 0 8px #2ea043}
+.dot.warn{background:#d29922}
+.sub{color:#8b949e;font-size:12px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px}
+.card .name{font-size:12px;color:#8b949e;margin-bottom:6px}
+.card .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.card .unit{font-size:12px;color:#8b949e;margin-left:4px}
+.card .val.acc{color:#58a6ff}
+.card .val.gyr{color:#3fb950}
+.card .val.tmp{color:#d29922}
+.row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-bottom:14px}
+.panel{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px}
+.panel h2{font-size:14px;color:#8b949e;margin-bottom:10px;font-weight:500}
+canvas{display:block;width:100%}
+#level{height:220px}
+#chart{height:200px}
+.attitude{display:flex;justify-content:space-around;margin-top:8px;font-size:13px}
+.attitude b{color:#58a6ff;font-variant-numeric:tabular-nums}
+.footer{color:#8b949e;font-size:11px;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>IMU Monitor</h1>
+  <div class="dot" id="dot"></div>
+  <div class="sub" id="status">connecting...</div>
+</div>
+
+<div class="grid">
+  <div class="card"><div class="name">ACCEL X</div><div><span class="val acc" id="ax">--</span><span class="unit">g</span></div></div>
+  <div class="card"><div class="name">ACCEL Y</div><div><span class="val acc" id="ay">--</span><span class="unit">g</span></div></div>
+  <div class="card"><div class="name">ACCEL Z</div><div><span class="val acc" id="az">--</span><span class="unit">g</span></div></div>
+  <div class="card"><div class="name">GYRO X</div><div><span class="val gyr" id="gx">--</span><span class="unit">dps</span></div></div>
+  <div class="card"><div class="name">GYRO Y</div><div><span class="val gyr" id="gy">--</span><span class="unit">dps</span></div></div>
+  <div class="card"><div class="name">GYRO Z</div><div><span class="val gyr" id="gz">--</span><span class="unit">dps</span></div></div>
+  <div class="card"><div class="name">TEMP</div><div><span class="val tmp" id="temp">--</span><span class="unit">℃</span></div></div>
+</div>
+
+<div class="row">
+  <div class="panel">
+    <h2>水平仪 (Roll / Pitch, 由加速度计算)</h2>
+    <canvas id="level"></canvas>
+    <div class="attitude">
+      <span>Roll <b id="roll">0.0°</b></span>
+      <span>Pitch <b id="pitch">0.0°</b></span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>实时曲线 (最近 8 秒)</h2>
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<div class="footer">自动刷新 20Hz · 数据来源 /imu/data · 晃动小车观察变化</div>
+
+<script>
+var AX=16384, GR=131, N=160, buf=[];
+var dot=document.getElementById('dot'), st=document.getElementById('status');
+var el={ax:document.getElementById('ax'),ay:document.getElementById('ay'),az:document.getElementById('az'),
+        gx:document.getElementById('gx'),gy:document.getElementById('gy'),gz:document.getElementById('gz'),
+        temp:document.getElementById('temp')};
+var lv=document.getElementById('level'), lvx=lv.getContext('2d');
+var ch=document.getElementById('chart'), chx=ch.getContext('2d');
+var rollEl=document.getElementById('roll'), pitchEl=document.getElementById('pitch');
+var fails=0;
+
+function setStatus(t,c){ st.textContent=t; dot.className='dot '+(c||''); }
+
+function poll(){
+  fetch('/imu/data').then(function(r){return r.json()}).then(function(d){
+    if(d.error){ setStatus('sensor error: '+d.error,'warn'); return; }
+    fails=0; setStatus('live · 20Hz','on');
+    var ax=d.ax/AX, ay=d.ay/AX, az=d.az/AX;
+    el.ax.textContent=ax.toFixed(3); el.ay.textContent=ay.toFixed(3); el.az.textContent=az.toFixed(3);
+    el.gx.textContent=(d.gx/GR).toFixed(1); el.gy.textContent=(d.gy/GR).toFixed(1); el.gz.textContent=(d.gz/GR).toFixed(1);
+    el.temp.textContent=d.temp.toFixed(1);
+    // roll/pitch from accel (车体坐标系: x前 y左 z上, 车头抬起 pitch 正, 左侧抬起 roll 正)
+    var roll=Math.atan2(ay,az)*180/Math.PI;
+    var pitch=Math.atan2(ax,Math.sqrt(ay*ay+az*az))*180/Math.PI;
+    rollEl.textContent=roll.toFixed(1)+'°'; pitchEl.textContent=pitch.toFixed(1)+'°';
+    buf.push({ax:ax,ay:ay,az:az,gx:d.gx/GR,gy:d.gy/GR,gz:d.gz/GR,t:Date.now()});
+    if(buf.length>N)buf.shift();
+    drawLevel(roll,pitch);
+    drawChart();
+  }).catch(function(){ fails++; if(fails>3)setStatus('连接中断, 重试中...','warn'); });
+}
+
+function drawLevel(roll,pitch){
+  var w=lv.width=lv.clientWidth*2, h=lv.height=lv.clientHeight*2;
+  var cx=w/2, cy=h/2, R=Math.min(w,h)/2-8;
+  lvx.clearRect(0,0,w,h);
+
+  // 1) 姿态球: 天空/地面背景, 按 roll 旋转 + pitch 平移 (人工地平线)
+  lvx.save();
+  lvx.translate(cx, cy);
+  lvx.rotate(roll*Math.PI/180);                  // 左侧抬起(roll+) → 车体右倒, 地平线顺时针转(右端下沉)
+  lvx.translate(0, pitch/45*(R*0.65));           // 抬头(pitch+) → 地平线下沉
+  var hr=R*3;
+  lvx.fillStyle='#16324f'; lvx.fillRect(-hr,-hr,hr*2,hr);      // 天空
+  lvx.fillStyle='#2f5d34'; lvx.fillRect(-hr,0,hr*2,hr);        // 地面
+  lvx.strokeStyle='#e8f0ff'; lvx.lineWidth=3;
+  lvx.beginPath(); lvx.moveTo(-hr,0); lvx.lineTo(hr,0); lvx.stroke();  // 地平线
+  // 地平线辅助刻度 (±10°)
+  lvx.strokeStyle='#ffffff88'; lvx.lineWidth=1.5;
+  for(var a=-2;a<=2;a++){
+    if(a===0)continue;
+    var y=a/4.5*(R*0.65);
+    lvx.beginPath(); lvx.moveTo(-40,y); lvx.lineTo(40,y); lvx.stroke();
+  }
+  lvx.restore();
+
+  // 2) 固定中心符号 (车体): 机翼 + 中心 + 机头箭头
+  lvx.save();
+  lvx.translate(cx,cy);
+  lvx.strokeStyle='#f0f6fc'; lvx.lineWidth=2.5;
+  lvx.beginPath(); lvx.moveTo(-34,0); lvx.lineTo(-9,0); lvx.stroke();   // 左翼
+  lvx.beginPath(); lvx.moveTo(9,0);  lvx.lineTo(34,0); lvx.stroke();    // 右翼
+  lvx.beginPath(); lvx.moveTo(0,-26); lvx.lineTo(0,6); lvx.stroke();    // 机身
+  lvx.fillStyle='#f0f6fc';
+  lvx.beginPath(); lvx.moveTo(0,-38); lvx.lineTo(-7,-24); lvx.lineTo(7,-24); lvx.closePath(); lvx.fill();  // 机头箭头
+  lvx.fillStyle='#58a6ff';
+  lvx.beginPath(); lvx.arc(0,0,4.5,0,Math.PI*2); lvx.fill();            // 中心点
+  lvx.restore();
+
+  // 3) 外圈 + roll 刻度 (固定, 不随姿态动)
+  lvx.save();
+  lvx.translate(cx,cy);
+  lvx.strokeStyle='#30363d'; lvx.lineWidth=3;
+  lvx.beginPath(); lvx.arc(0,0,R,0,Math.PI*2); lvx.stroke();
+  lvx.strokeStyle='#8b949e'; lvx.lineWidth=2;
+  for(var a=-45;a<=45;a+=15){
+    var r0=R-6, r1=R-14;
+    var x0=Math.sin(a*Math.PI/180)*r0, y0=-Math.cos(a*Math.PI/180)*r0;
+    var x1=Math.sin(a*Math.PI/180)*r1, y1=-Math.cos(a*Math.PI/180)*r1;
+    lvx.beginPath(); lvx.moveTo(x0,y0); lvx.lineTo(x1,y1); lvx.stroke();
+  }
+  // 顶部固定标记 (指示 0°)
+  lvx.fillStyle='#d29922';
+  lvx.beginPath(); lvx.moveTo(0,-R+4); lvx.lineTo(-6,-R-8); lvx.lineTo(6,-R-8); lvx.closePath(); lvx.fill();
+  lvx.restore();
+}
+
+function drawChart(){
+  var w=ch.width=ch.clientWidth*2, h=ch.height=ch.clientHeight*2;
+  chx.clearRect(0,0,w,h);
+  if(buf.length<2)return;
+  // 三组曲线: ax(蓝) ay(绿) az(红), 归一化到 ±2g
+  function line(key,color){
+    chx.strokeStyle=color; chx.lineWidth=1.5; chx.beginPath();
+    for(var i=0;i<buf.length;i++){
+      var x=i/(N-1)*w;
+      var v=Math.max(-2,Math.min(2,buf[i][key]))/2;
+      var y=h/2-v*h/2*0.85;
+      if(i===0)chx.moveTo(x,y); else chx.lineTo(x,y);
+    }
+    chx.stroke();
+  }
+  line('ax','#58a6ff'); line('ay','#3fb950'); line('az','#f85149');
+  // 中线
+  chx.strokeStyle='#21262d'; chx.lineWidth=1;
+  chx.beginPath(); chx.moveTo(0,h/2); chx.lineTo(w,h/2); chx.stroke();
+}
+
+setInterval(poll,50); poll();
+window.addEventListener('resize',function(){drawLevel(parseFloat(rollEl.textContent),parseFloat(pitchEl.textContent));drawChart();});
+</script>
+</body>
+</html>

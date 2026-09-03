@@ -1,0 +1,15 @@
+menu "Vineyard WiFi Configuration"
+
+    config WIFI_SSID
+        string "WiFi SSID"
+        default "CMCC-1813"
+        help
+            WiFi router SSID.
+
+    config WIFI_PASS
+        string "WiFi Password"
+        default "gy05961813"
+        help
+            WiFi password.
+
+endmenu

@@ -1,0 +1,13 @@
+# ESP-IDF 构建产物 (Mac/Windows 都要重新编译)
+vineyard_fw/build/
+vineyard_fw/sdkconfig.old
+vineyard_fw/dependencies.lock
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 系统
+.DS_Store
+Thumbs.db

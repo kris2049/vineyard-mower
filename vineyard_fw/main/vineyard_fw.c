@@ -1,0 +1,28 @@
+﻿/**
+ * vineyard_fw - Web WiFi controller
+ * Open browser: http://ESP32_IP
+ */
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "motor.h"
+#include "wifi_ctrl.h"
+#include "i2c_scan.h"
+#include "mpu6050.h"
+
+void app_main(void)
+{
+    printf("\n");
+    printf("  Vineyard Web Controller\n");
+    printf("  Open http://<IP> in browser\n\n");
+
+    motor_init();
+    wifi_ctrl_init();
+
+    // 启动后扫描 I2C 总线, 检测 MPU-6050 接线
+    i2c_scan_run();
+    // 初始化 MPU-6050 (唤醒 + 量程配置), 供 /imu 接口实时读取
+    mpu6050_init();
+
+    while (1) vTaskDelay(pdMS_TO_TICKS(1000));
+}
