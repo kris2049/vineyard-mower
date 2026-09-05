@@ -141,6 +141,16 @@
       陀螺≈±0.25dps 噪声。重启后 "已校准 (上次开机加载)" 生效, az≈1.008g (单点近似, 可接受)。
     - 说明: 单点校准无法区分零偏/增益/倾角, 属实用近似; 完整 6 点加速度标定留到姿态解算阶段。
     - 期间发现: IMU 架空/震动后杜邦线松动导致 imu:none, 重新插紧后恢复 (非固件问题)。
+12. **Mahony 姿态互补滤波 (先于 Madgwick 选定并落地)** (2026-09-05):
+    - 新增 main/mahony.c|h (纯数学, MIT 思路自实现, 无框架依赖): 四元数互补滤波,
+      kp/ki 可调, 输入车体系校准后数据 (gyro rad/s, accel g)。
+    - 新增 main/attitude.c|h: 100Hz 后台任务喂 Mahony, 维护 roll/pitch/yaw;
+      /attitude 返回度值, 支持 ?kp=&ki= 运行时调参; imu.html 显示滤波后姿态。
+    - 踩坑: 初版采样 5ms -> ESP-IDF 默认 tick 10ms, pdMS_TO_TICKS(5)=0,
+      xTaskDelayUntil 断言崩溃, OTA 自动回滚。改为 10ms(100Hz)+0 保护后正常。
+    - 实测 (静止水平): roll -0.05°~-0.02°, pitch 0.01°~0.03° 稳定;
+      yaw 约 0.5°/s 漂移 (无磁力计 + ki=0, 属预期, 不影响 roll/pitch)。
+    - 待办: 抬车头/抬左轮验证滤波 roll/pitch 符号与车体一致; 动态场景调 kp。
 
 ## 已知问题
 
@@ -165,6 +175,7 @@
 2. 修 vineyard_controller.py (改 HTTP + macOS 键盘, 无线遥控恢复)
 3. 姿态解算: 互补滤波 (Python 仿真 → 移植 ESP32 → /attitude 接口)
 4. (已完成) 修 motor.c inverted 矛盾 —— 已实测并改写注释/日志
+5. (进行中) Mahony /attitude: 符号实测验证 + 振动场景 kp 调参 (后续接姿态闭环/ROS)
 5. ROS1 Noetic 环境 + cmd_vel 桥 (阶段 1 收尾)
 
 ## 参考

@@ -61,6 +61,11 @@ canvas{display:block;width:100%}
       <span>Roll <b id="roll">0.0°</b></span>
       <span>Pitch <b id="pitch">0.0°</b></span>
     </div>
+    <div class="attitude" style="margin-top:4px;font-size:12px">
+      <span style="color:#8b949e">Mahony: Roll <b id="froll" style="color:#3fb950">--</b></span>
+      <span style="color:#8b949e">Pitch <b id="fpitch" style="color:#3fb950">--</b></span>
+      <span style="color:#8b949e">Yaw <b id="fyaw" style="color:#8b949e">--</b></span>
+    </div>
   </div>
   <div class="panel">
     <h2>实时曲线 (最近 8 秒)</h2>
@@ -191,6 +196,16 @@ function drawChart(){
   chx.strokeStyle='#21262d'; chx.lineWidth=1;
   chx.beginPath(); chx.moveTo(0,h/2); chx.lineTo(w,h/2); chx.stroke();
 }
+
+// ---- 姿态滤波 (Mahony, 10Hz 轮询 /attitude) ----
+var froll=document.getElementById('froll'), fpitch=document.getElementById('fpitch'),
+    fyaw=document.getElementById('fyaw');
+function pollAttitude(){
+ fetch('/attitude').then(function(r){return r.json()}).then(function(d){
+  if(d.ok){ froll.textContent=d.roll.toFixed(1)+'°'; fpitch.textContent=d.pitch.toFixed(1)+'°'; fyaw.textContent=d.yaw.toFixed(1)+'°'; }
+ }).catch(function(){});
+}
+setInterval(pollAttitude,200); pollAttitude();
 
 // ---- IMU 校准 ----
 var calibBtn=document.getElementById('calibBtn'),

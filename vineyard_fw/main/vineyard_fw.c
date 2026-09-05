@@ -10,6 +10,7 @@
 #include "i2c_scan.h"
 #include "mpu6050.h"
 #include "encoder.h"
+#include "attitude.h"
 #include "ota.h"
 
 void app_main(void)
@@ -25,6 +26,8 @@ void app_main(void)
     i2c_scan_run();
     // 初始化 MPU-6050 (唤醒 + 量程配置), 供 /imu 接口实时读取
     mpu6050_init();
+    // 姿态互补滤波 (Mahony, 200Hz 后台采样) —— IMU 未就绪时自动跳过
+    attitude_init();
     // 初始化四路编码器 (PCNT 正交计数), 供 /encoder 接口实时读取
     encoder_init();
     // OTA 网络烧录后正常启动到这里: 上报 bootloader 当前版本可用 (失败会自动回滚)

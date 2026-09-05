@@ -3,6 +3,7 @@
 #include "i2c_scan.h"
 #include "mpu6050.h"
 #include "encoder.h"
+#include "attitude.h"
 #include "ota.h"
 #include "esp_wifi.h"
 #include "esp_event.h"
@@ -328,6 +329,35 @@ static esp_err_t imu_calib_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+/** /attitude: 返回 Mahony 滤波后的姿态 (度); 支持 ?kp=&ki= 运行时调参 */
+static esp_err_t attitude_handler(httpd_req_t *req)
+{
+    char query[64] = {0};
+    bool tune = false;
+    float kp = 1.0f, ki = 0.0f;
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        char kp_s[16] = {0}, ki_s[16] = {0};
+        if (httpd_query_key_value(query, "kp", kp_s, sizeof(kp_s)) == ESP_OK) { kp = atof(kp_s); tune = true; }
+        if (httpd_query_key_value(query, "ki", ki_s, sizeof(ki_s)) == ESP_OK) { ki = atof(ki_s); tune = true; }
+    }
+    if (tune) attitude_set_gains(kp, ki);
+
+    float roll = 0, pitch = 0, yaw = 0;
+    const bool ok = attitude_get(&roll, &pitch, &yaw);
+    const float R2D = 57.2957795f;
+    char json[160];
+    if (ok) {
+        snprintf(json, sizeof(json),
+                 "{\"ok\":true,\"roll\":%.2f,\"pitch\":%.2f,\"yaw\":%.2f}",
+                 (double)(roll * R2D), (double)(pitch * R2D), (double)(yaw * R2D));
+    } else {
+        snprintf(json, sizeof(json), "{\"ok\":false}");
+    }
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, json);
+    return ESP_OK;
+}
+
 /** /encoder: 编码器实时监控页 */
 static esp_err_t encoder_page_handler(httpd_req_t *req)
 {
@@ -611,6 +641,7 @@ esp_err_t wifi_ctrl_init(void)
         { .uri="/imu/data", .method=HTTP_GET, .handler=imu_data_handler },
         { .uri="/imu/calib", .method=HTTP_GET,  .handler=imu_calib_handler },
         { .uri="/imu/calib", .method=HTTP_POST, .handler=imu_calib_handler },
+        { .uri="/attitude", .method=HTTP_GET, .handler=attitude_handler },
         { .uri="/encoder", .method=HTTP_GET,  .handler=encoder_page_handler },
         { .uri="/encoder/data", .method=HTTP_GET, .handler=encoder_data_handler },
         { .uri="/encoder/reset",.method=HTTP_GET, .handler=encoder_reset_handler },
