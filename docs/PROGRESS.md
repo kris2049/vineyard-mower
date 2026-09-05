@@ -150,7 +150,8 @@
       xTaskDelayUntil 断言崩溃, OTA 自动回滚。改为 10ms(100Hz)+0 保护后正常。
     - 实测 (静止水平): roll -0.05°~-0.02°, pitch 0.01°~0.03° 稳定;
       yaw 约 0.5°/s 漂移 (无磁力计 + ki=0, 属预期, 不影响 roll/pitch)。
-    - 待办: 抬车头/抬左轮验证滤波 roll/pitch 符号与车体一致; 动态场景调 kp。
+    - 实测符号验证通过 (用户): 抬车头 -> pitch 正, 抬左侧 -> roll 正, 与车体一致。
+    - 待办: 动态/割草振动场景调 kp; yaw 无磁力计会漂 (后续可用轮速里程计/磁力计补)。
 
 ## 已知问题
 
@@ -175,7 +176,7 @@
 2. 修 vineyard_controller.py (改 HTTP + macOS 键盘, 无线遥控恢复)
 3. 姿态解算: 互补滤波 (Python 仿真 → 移植 ESP32 → /attitude 接口)
 4. (已完成) 修 motor.c inverted 矛盾 —— 已实测并改写注释/日志
-5. (进行中) Mahony /attitude: 符号实测验证 + 振动场景 kp 调参 (后续接姿态闭环/ROS)
+5. (基本完成) Mahony /attitude: 符号已实测; 剩振动场景 kp 调参 (后续接姿态闭环/ROS)
 5. ROS1 Noetic 环境 + cmd_vel 桥 (阶段 1 收尾)
 
 ## 参考
