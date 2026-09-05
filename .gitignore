@@ -1,0 +1,16 @@
+# ESP-IDF 构建产物
+vineyard_fw/build/
+vineyard_fw/managed_components/
+vineyard_fw/dependencies.lock
+
+# 机器相关配置/日志
+vineyard_fw/sdkconfig
+vineyard_fw/ota_boot.log
+*.log
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
