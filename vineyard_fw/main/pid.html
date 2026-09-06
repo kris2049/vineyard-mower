@@ -77,7 +77,7 @@ input[type=number]{width:76px;background:#0d1117;color:#e6edf3;border:1px solid 
 <div class="panel health" id="health">--</div>
 
 <div class="footer">
-  刷新 10Hz · 数据 /pid?json=1 + /encoder/data<br>
+  刷新 20Hz · 数据 /pid?json=1 + /encoder/data<br>
   前进: 四轮 +目标; 后退: 四轮 -目标; 右转: 左+右-; 左转: 左-右+。<br>
   ⚠ 设速后进入闭环, 轮子会按 rps 转动; 测试请架空车轮。
 </div>
@@ -150,7 +150,7 @@ function poll(){
   });
 }
 
-setInterval(poll,200); poll();
+setInterval(poll,50); poll();
 </script>
 </body>
 </html>
