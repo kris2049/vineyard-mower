@@ -7,15 +7,16 @@
 
 用法: 先确保没有别的程序占用串口(关掉 idf.py monitor), 然后:
   . ~/.espressif/python_env/idf6.0_py3.14_env/bin/activate
-  python3 vineyard_fw/capture_ota_boot.py /dev/cu.usbmodemXXXX 192.168.1.4
+  python3 tools/capture_ota_boot.py /dev/cu.usbmodemXXXX 192.168.1.4
 """
 import sys, os, threading, time, urllib.request
 
 PORT    = sys.argv[1] if len(sys.argv) > 1 else "/dev/cu.usbmodem5B910418201"
 IP      = sys.argv[2] if len(sys.argv) > 2 else "192.168.1.4"
 ROOT    = os.path.dirname(os.path.abspath(__file__))
-BIN     = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "build", "vineyard_fw.bin")
-LOGFILE = os.path.join(ROOT, "ota_boot.log")
+FW_DIR  = os.path.normpath(os.path.join(ROOT, "..", "firmware"))
+BIN     = sys.argv[3] if len(sys.argv) > 3 else os.path.join(FW_DIR, "build", "vineyard_fw.bin")
+LOGFILE = os.path.join(FW_DIR, "ota_boot.log")
 
 import serial
 

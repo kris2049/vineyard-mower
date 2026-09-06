@@ -1,0 +1,50 @@
+# Vineyard Mower — 葡萄园割草机器人
+
+ESP32-S3 四驱小车: 电机控制 + 编码器 + MPU-6050 IMU + WiFi HTTP 遥控/配网/OTA。
+项目进度与硬件细节见 [docs/PROGRESS.md](docs/PROGRESS.md)、[docs/pinout.md](docs/pinout.md)。
+
+## 目录结构
+
+```
+firmware/   ESP-IDF 固件工程 (原 vineyard_fw)
+  main/       固件源码 + 内嵌网页 (index/imu/encoder/pid/ota)
+  partitions.csv / sdkconfig.defaults
+tools/      PC 侧工具
+  ota_flash.sh          网络 OTA 烧录: tools/ota_flash.sh <IP>
+  capture_ota_boot.py   串口抓 OTA 启动/崩溃日志
+  vineyard_controller.py 键盘无线遥控 (curses + HTTP, macOS/Linux)
+hardware/   硬件照片
+docs/       文档: HANDOVER / PROGRESS / pinout
+CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
+```
+
+## 快速上手
+
+```bash
+# 编译
+cd firmware
+export IDF_SKIP_CHECK_SUBMODULES=1
+. ~/esp/esp-idf/export.sh
+idf.py build
+
+# 网络 OTA (小车在线时, 无需 USB)
+tools/ota_flash.sh 192.168.1.4
+
+# 遥控 (macOS/Linux)
+python3 tools/vineyard_controller.py 192.168.1.4
+```
+
+## 主要 HTTP 接口
+
+| 接口 | 说明 |
+|---|---|
+| `/` | 遥控主页 (方向键 + PID 跳转 + WiFi Manager) |
+| `/cmd?act=up/down/left/right/stop&spd=N` | 开环电机控制 |
+| `/vel?fl=&rl=&fr=&rr=` | 轮速闭环目标 (rps) |
+| `/pid` | PID 控制台页 (`?kp=&ki=&ff=` 或 `?json=1` 返回 JSON) |
+| `/encoder` `/encoder/data` | 编码器页 / 数据 (PPR=1040, 前进为正) |
+| `/imu` `/imu/calib` `/attitude` | IMU 监控 / 静态校准 / Mahony 姿态 |
+| `/ota` | 网络固件升级 |
+| `/reboot` | 远程重启 |
+
+⚠️ 板子 12V 电池供电; 编译产物 `firmware/build/` 与机器相关 `firmware/sdkconfig` 不入库。

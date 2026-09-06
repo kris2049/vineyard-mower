@@ -2,6 +2,10 @@
 
 > 最后更新: 2026-08-24 | 工作空间: D:\vineyard
 
+> **2026-09-06 目录重组**: `vineyard_fw/` → `firmware/`, PC 工具 → `tools/`,
+> 硬件照片 → `hardware/`。下方历史条目中的旧路径/旧命令为当时实况, 保留不改;
+> 当前以 CLAUDE.md / README.md 的目录说明为准。
+
 ## 项目目标
 
 葡萄园割草机器人: 视觉 + IMU + RTK + LiDAR SLAM 自主割草。电脑做主控, ESP32-S3 做下位机执行层。

@@ -1,4 +1,4 @@
-# Vineyard 葡萄园割草机器人 — 下位机固件项目
+# Vineyard 葡萄园割草机器人 — 项目
 
 > 本文件由 Windows 端 Hermes 生成, 用于把项目状态转交给 Mac 上的 Codex。如有更新请保持同步。
 
@@ -11,7 +11,7 @@ ESP32-S3 四驱小车下位机固件 (vineyard_fw): 负责电机控制 + MPU-605
 ```bash
 # 环境 (首次需先装 ESP-IDF, 见下方"环境搭建")
 . ~/esp/esp-idf/export.sh
-cd vineyard_fw
+cd firmware
 
 # 编译
 export IDF_SKIP_CHECK_SUBMODULES=1   # 本机 IDF 由 gitee+tarball 方式安装, 构建需要跳过子模块 git 检查
@@ -22,9 +22,9 @@ ls /dev/cu.*          # 先找串口
 idf.py -p /dev/cu.usbserial-XXX flash
 
 # 网络烧录 OTA (首次需 USB 引导一次, 之后不再插线)
-./ota_flash.sh <小车IP>               # 默认上传 vineyard_fw/build/vineyard_fw.bin
+tools/ota_flash.sh <小车IP>           # 默认上传 firmware/build/vineyard_fw.bin
 # 手动等价: curl -sS -H 'Content-Type: application/octet-stream' \
-#           --data-binary @vineyard_fw/build/vineyard_fw.bin http://<小车IP>/ota
+#           --data-binary @firmware/build/vineyard_fw.bin http://<小车IP>/ota
 
 # 擦除 flash (换 WiFi 默认配置时必须, 否则 NVS 旧配置优先)
 idf.py -p /dev/cu.usbserial-XXX erase-flash
@@ -53,8 +53,14 @@ idf.py -p /dev/cu.usbserial-XXX monitor
 | `GET /cmd?act=up\|down\|left\|right\|stop&spd=N` | 电机控制 |
 | `GET /stop` | 紧急停止 |
 | `GET /status` | JSON: ssid/ip/rssi/state(connected/connecting/failed/idle)/err/imu(0x68 sda=17 scl=18) |
-| `GET /imu` | IMU 监控页 (20Hz, 人工地平线水平仪) |
+| `GET /imu` | IMU 监控页 (含静态校准按钮 + Mahony 姿态) |
 | `GET /imu/data` | JSON 六轴数据 (车体系) |
+| `GET /imu/calib` | IMU 静态校准 (POST run/clear) |
+| `GET /attitude` | Mahony 滤波后 roll/pitch/yaw (度, ?kp=&ki= 调参) |
+| `GET /vel` | 轮速闭环设目标 (rps) |
+| `GET /pid` | PID 控制台页 (无参=UI; ?kp=&ki=&ff= / ?json=1 = JSON) |
+| `GET /encoder` | 编码器监控页 (PPR 1040, 四路就绪状态) |
+| `GET /reboot` | 远程重启 |
 | `GET /scan` + `POST /connect` | WiFi 扫描/配网; /connect 异步尝试, 页面轮询 /status 拿结果, **成功才写 NVS** |
 | `GET /ota` | OTA 固件上传页 (内嵌 ota.html) |
 | `POST /ota` | 上传固件 bin (原始 body), 校验通过后写入空闲 OTA 分区并自动重启 |
@@ -65,18 +71,32 @@ idf.py -p /dev/cu.usbserial-XXX monitor
 
 **WiFi 配网不烧录**: 手机连热点 Vineyard_BEEC(开放) → http://192.168.4.1 → WiFi Manager。STA 连不上时热点也在(APSTA 常开)。
 
-## 固件结构 (vineyard_fw/main/)
+## 目录结构 (2026-09-06 重组)
 
 ```
-vineyard_fw.c   入口: motor_init → wifi_ctrl_init → i2c_scan_run → mpu6050_init
-motor.c/h       4路电机差速 (注意 inverted 问题见下)
+firmware/   ESP-IDF 工程 (原 vineyard_fw): main/ + partitions.csv + sdkconfig.defaults
+tools/      PC 侧工具: ota_flash.sh / capture_ota_boot.py / vineyard_controller.py
+hardware/   硬件照片 (ESP32/MPU-6050/TB6612)
+docs/       HANDOVER.md / PROGRESS.md / pinout.md
+```
+
+## 固件结构 (firmware/main/)
+
+```
+vineyard_fw.c   入口: motor_init → wifi_ctrl_init → i2c_scan_run → mpu6050_init → attitude_init → encoder_init → drive_init
+motor.c/h       4路电机差速 (inverted 已实测确认: FL/FR=true, RL/RR=false)
 wifi_ctrl.c     WiFi STA+AP、HTTP 服务器、全部 handler
 i2c_scan.c/h    启动时自动扫描 I2C 找 MPU-6050 (结果存 g_imu_addr/sda/scl)
 mpu6050.c/h     驱动: init(唤醒+量程±2g/±250dps) + read + to_body(坐标转换)
+attitude.c/h    Mahony 互补滤波任务 (100Hz) + /attitude
+drive.c/h       轮速闭环 PID (100Hz, PI+前馈) + /vel /pid
+encoder.c/h     PCNT 四路编码器 (PPR 1040 NVS 持久化, 极性归一化)
 ota.c/h         OTA 网络烧录: POST /ota 接收固件 + mark valid 回滚保护
 index.html      遥控页 (内嵌)
 imu.html        IMU 监控页 (内嵌, 20Hz 轮询 /imu/data)
 ota.html        OTA 上传页 (内嵌)
+encoder.html    编码器监控页 (内嵌)
+pid.html        PID 控制台页 (内嵌, 20Hz)
 partitions.csv  分区表: nvs/otadata/phy_init/factory/ota_0/ota_1 (32MB flash)
 ```
 
@@ -84,9 +104,11 @@ partitions.csv  分区表: nvs/otadata/phy_init/factory/ota_0/ota_1 (32MB flash)
 
 ## 已知问题 (待修)
 
-1. `vineyard_controller.py` (根目录) 走 **TCP 8888**, 与固件 **HTTP** 协议不匹配, 连不上。修法: 改成 HTTP 请求或删掉
-2. `motor.c` 的 `inverted` 数组 (FL=true, FR=true) 与日志 "FL/RL=false FR/RR=true" 及注释("右侧电机镜像")矛盾 — 需上电实测哪几路反转后统一
-3. ~~sdkconfig flash 写 2MB, 实际 32MB OPI flash~~ → 2026-09-03 已改为 32MB + OTA 分区表 (见 partitions.csv)
+1. ~~vineyard_controller.py TCP 8888~~ → 2026-09-05 已重写为 tools/vineyard_controller.py (curses + HTTP, macOS/Linux)
+2. ~~motor.c inverted 矛盾~~ → 2026-09-05 已实测确认 (FL=true RL=false FR=true RR=false), 注释/日志已统一
+3. ~~sdkconfig flash 2MB~~ → 已改 32MB + OTA 分区表; 另 sdkconfig 不再纳入版本控制 (用 sdkconfig.defaults)
+
+> 已知问题/进度以 docs/PROGRESS.md 为准, 本文件部分"进度与待办"已过时。
 
 ## 编码规则 (项目约定)
 

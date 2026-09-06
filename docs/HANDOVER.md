@@ -3,6 +3,10 @@
 > 本文件记录项目从 Windows 端 Hermes 转交到 Mac 端 Codex 的完整指引。
 > 生成日期: 2026-08-24 | 来源: Windows Hermes profile "vineyard"
 
+> **2026-09-06 更新**: 目录已重组 — `vineyard_fw/` → `firmware/`,
+> `ota_flash.sh`/`capture_ota_boot.py`/`vineyard_controller.py` → `tools/`,
+> 照片 → `hardware/`。下方历史内容保留原样, 以 CLAUDE.md 与 docs/PROGRESS.md 为准。
+
 ## 交接了什么
 
 | 交付物 | 说明 |
@@ -33,7 +37,7 @@ cd esp-idf && ./install.sh esp32s3
 #    macOS 新版多数内置; 否则装 WCH 官方驱动
 
 # 3. 编译烧录
-cd ~/vineyard/vineyard_fw
+cd ~/vineyard-mower/firmware
 idf.py build
 ls /dev/cu.*          # 找串口, 一般是 /dev/cu.usbserial-XXX
 idf.py -p /dev/cu.usbserial-XXX flash
