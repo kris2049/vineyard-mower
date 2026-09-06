@@ -47,6 +47,12 @@ bool encoder_is_ready(void);
 // 前端据此把该路标成"未就绪", 而不是被误读成静止 count=0。
 bool encoder_channel_ok(motor_id_t motor);
 
+/** 健康统计: samples=采样任务累计执行次数, rd_err=读取失败次数 (诊断冻结用) */
+void encoder_get_health(uint32_t *samples, uint32_t *rd_err);
+
+/** 每路最近一次读到的原始 PCNT 计数 (诊断: 轮子在转但 s_total 不动时用) */
+void encoder_get_raw(int32_t raw[MOTOR_COUNT]);
+
 // counts[i] 按 motor_id_t 顺序: FL, RL, FR, RR
 // 返回自启动/上次 reset 以来的累计正交脉冲数。
 // 已按 enc_polarity 归一化: 小车前进(up)/轮子正转 = 正, 后退/反转 = 负。

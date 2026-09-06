@@ -4,6 +4,7 @@
 #include "mpu6050.h"
 #include "encoder.h"
 #include "attitude.h"
+#include "drive.h"
 #include "ota.h"
 #include "esp_wifi.h"
 #include "esp_event.h"
@@ -13,6 +14,7 @@
 #include "esp_mac.h"
 #include "lwip/inet.h"
 #include "lwip/sockets.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -250,6 +252,7 @@ static void parse_cmd(const char *act, int speed)
 
 static esp_err_t cmd_handler(httpd_req_t *req)
 {
+    drive_stop();   // /cmd 为开环直通: 先退出闭环, 避免两套控制打架
     char act[16] = {0}, spd_str[8] = {0};
     char query[64]; httpd_req_get_url_query_str(req, query, sizeof(query));
     httpd_query_key_value(query, "act", act, sizeof(act));
@@ -260,7 +263,7 @@ static esp_err_t cmd_handler(httpd_req_t *req)
 }
 
 static esp_err_t stop_handler(httpd_req_t *req) {
-    motor_stop(); httpd_resp_sendstr(req, "OK"); return ESP_OK;
+    drive_stop(); httpd_resp_sendstr(req, "OK"); return ESP_OK;
 }
 
 /** /imu: 返回 IMU 实时监控页面 (HTML) */
@@ -376,17 +379,22 @@ static esp_err_t encoder_data_handler(httpd_req_t *req)
 {
     int32_t counts[MOTOR_COUNT];
     float pps[MOTOR_COUNT], rps[MOTOR_COUNT];
+    int32_t raw[MOTOR_COUNT];
+    uint32_t samples = 0, rd_err = 0;
     encoder_get_counts(counts);
     encoder_get_pps(pps);
     encoder_get_rps(rps);
+    encoder_get_raw(raw);
+    encoder_get_health(&samples, &rd_err);
 
-    char json[288];
+    char json[384];
     snprintf(json, sizeof(json),
              "{\"ok\":true,\"ready\":%s,\"ch\":[%d,%d,%d,%d],"
              "\"counts\":[%ld,%ld,%ld,%ld],"
              "\"pps\":[%.1f,%.1f,%.1f,%.1f],"
              "\"rps\":[%.3f,%.3f,%.3f,%.3f],"
-             "\"ppr\":%lu}",
+             "\"ppr\":%lu,\"raw\":[%ld,%ld,%ld,%ld],"
+             "\"samples\":%lu,\"rd_err\":%lu}",
              encoder_is_ready() ? "true" : "false",
              encoder_channel_ok(MOTOR_FL) ? 1 : 0,
              encoder_channel_ok(MOTOR_RL) ? 1 : 0,
@@ -398,7 +406,10 @@ static esp_err_t encoder_data_handler(httpd_req_t *req)
              (double)pps[MOTOR_FR], (double)pps[MOTOR_RR],
              (double)rps[MOTOR_FL], (double)rps[MOTOR_RL],
              (double)rps[MOTOR_FR], (double)rps[MOTOR_RR],
-             (unsigned long)encoder_get_ppr());
+             (unsigned long)encoder_get_ppr(),
+             (long)raw[MOTOR_FL], (long)raw[MOTOR_RL],
+             (long)raw[MOTOR_FR], (long)raw[MOTOR_RR],
+             (unsigned long)samples, (unsigned long)rd_err);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_sendstr(req, json);
     return ESP_OK;
@@ -434,6 +445,69 @@ static esp_err_t encoder_ppr_handler(httpd_req_t *req)
     char resp[32];
     snprintf(resp, sizeof(resp), "ppr=%lu", (unsigned long)encoder_get_ppr());
     httpd_resp_sendstr(req, resp);
+    return ESP_OK;
+}
+
+/** /vel: 轮速闭环设速 (rps, 归一化坐标系: 小车前进=四轮+, 后退=四轮-) */
+static esp_err_t vel_handler(httpd_req_t *req)
+{
+    float t[MOTOR_COUNT] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    char query[96] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        char v[16] = {0};
+        if (httpd_query_key_value(query, "fl", v, sizeof(v)) == ESP_OK) t[MOTOR_FL] = atof(v);
+        if (httpd_query_key_value(query, "rl", v, sizeof(v)) == ESP_OK) t[MOTOR_RL] = atof(v);
+        if (httpd_query_key_value(query, "fr", v, sizeof(v)) == ESP_OK) t[MOTOR_FR] = atof(v);
+        if (httpd_query_key_value(query, "rr", v, sizeof(v)) == ESP_OK) t[MOTOR_RR] = atof(v);
+    }
+    drive_set_velocity(t);
+    char json[160];
+    snprintf(json, sizeof(json),
+             "{\"ok\":true,\"fl\":%.2f,\"rl\":%.2f,\"fr\":%.2f,\"rr\":%.2f}",
+             (double)t[MOTOR_FL], (double)t[MOTOR_RL],
+             (double)t[MOTOR_FR], (double)t[MOTOR_RR]);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, json);
+    return ESP_OK;
+}
+
+/** /pid: GET 无参=查询(增益/闭环状态/当前duty); ?kp=&ki=&ff= 运行时调参 */
+static esp_err_t pid_handler(httpd_req_t *req)
+{
+    char query[64] = {0};
+    bool tune = false;
+    float kp = 0, ki = 0, ff = 0;
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
+        char kp_s[16] = {0}, ki_s[16] = {0}, ff_s[16] = {0};
+        if (httpd_query_key_value(query, "kp", kp_s, sizeof(kp_s)) == ESP_OK) { kp = atof(kp_s); tune = true; }
+        if (httpd_query_key_value(query, "ki", ki_s, sizeof(ki_s)) == ESP_OK) { ki = atof(ki_s); tune = true; }
+        if (httpd_query_key_value(query, "ff", ff_s, sizeof(ff_s)) == ESP_OK) { ff = atof(ff_s); tune = true; }
+    }
+    if (tune) drive_set_pid(kp, ki, ff);
+
+    drive_get_pid(&kp, &ki, &ff);
+    int16_t duty[MOTOR_COUNT];
+    drive_get_duty(duty);
+    char json[256];
+    snprintf(json, sizeof(json),
+             "{\"ok\":true,\"kp\":%.1f,\"ki\":%.2f,\"ff\":%.1f,\"active\":%s,"
+             "\"ticks\":%lu,\"duty\":[%d,%d,%d,%d]}",
+             (double)kp, (double)ki, (double)ff, drive_active() ? "true" : "false",
+             (unsigned long)drive_get_ticks(),
+             duty[MOTOR_FL], duty[MOTOR_RL], duty[MOTOR_FR], duty[MOTOR_RR]);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, json);
+    return ESP_OK;
+}
+
+/** /reboot: 远程重启 (OTA 失败/异常状态恢复用) */
+static esp_err_t reboot_handler(httpd_req_t *req)
+{
+    drive_stop();
+    motor_stop();
+    httpd_resp_sendstr(req, "OK, rebooting...");
+    vTaskDelay(pdMS_TO_TICKS(300));   // 留时间让响应发出
+    esp_restart();
     return ESP_OK;
 }
 
@@ -642,6 +716,9 @@ esp_err_t wifi_ctrl_init(void)
         { .uri="/imu/calib", .method=HTTP_GET,  .handler=imu_calib_handler },
         { .uri="/imu/calib", .method=HTTP_POST, .handler=imu_calib_handler },
         { .uri="/attitude", .method=HTTP_GET, .handler=attitude_handler },
+        { .uri="/vel",    .method=HTTP_GET, .handler=vel_handler },
+        { .uri="/pid",    .method=HTTP_GET, .handler=pid_handler },
+        { .uri="/reboot", .method=HTTP_GET, .handler=reboot_handler },
         { .uri="/encoder", .method=HTTP_GET,  .handler=encoder_page_handler },
         { .uri="/encoder/data", .method=HTTP_GET, .handler=encoder_data_handler },
         { .uri="/encoder/reset",.method=HTTP_GET, .handler=encoder_reset_handler },

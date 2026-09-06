@@ -11,6 +11,7 @@
 #include "mpu6050.h"
 #include "encoder.h"
 #include "attitude.h"
+#include "drive.h"
 #include "ota.h"
 
 void app_main(void)
@@ -30,6 +31,8 @@ void app_main(void)
     attitude_init();
     // 初始化四路编码器 (PCNT 正交计数), 供 /encoder 接口实时读取
     encoder_init();
+    // 轮速闭环 PI (100Hz, 目标 rps 由 /vel 设置)
+    drive_init();
     // OTA 网络烧录后正常启动到这里: 上报 bootloader 当前版本可用 (失败会自动回滚)
     ota_mark_app_valid();
 

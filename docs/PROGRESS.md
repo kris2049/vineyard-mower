@@ -152,6 +152,21 @@
       yaw 约 0.5°/s 漂移 (无磁力计 + ki=0, 属预期, 不影响 roll/pitch)。
     - 实测符号验证通过 (用户): 抬车头 -> pitch 正, 抬左侧 -> roll 正, 与车体一致。
     - 待办: 动态/割草振动场景调 kp; yaw 无磁力计会漂 (后续可用轮速里程计/磁力计补)。
+13. **遥控脚本重写 (macOS/Linux, HTTP)** (2026-09-05):
+    - vineyard_controller.py 由 Windows msvcrt + TCP8888 改为 curses + HTTP (/cmd),
+      无第三方依赖; WASD/方向键移动, 空格停, 1/2/3档 + -/=调速, 松键 0.4s 自动停;
+      界面实时显示 四轮 rps + Mahony 姿态。已用小车接口实测。
+14. **轮速闭环 PID (100Hz, PI+前馈)** (2026-09-05):
+    - main/drive.c: 目标 rps(归一化: 前进=+), out = ff*target + kp*err + ki*∫err;
+      接口 /vel(设速) /pid(调参查询) /reboot(远程重启); /cmd 开环与闭环互斥。
+    - 架空标定并固化为默认: kp=20 ki=20 ff=95。实测 1/2/3/4/-2 rps 稳态误差 ±5% 内,
+      四轮一致, 无振荡; /encoder/data 冻结问题已定位并修复。
+    - **重要 bug 修复 (编码器锁死)**: 毛刺跳变后旧代码"跳过但不重设基线", 导致
+      raw 已变而 last 停留旧值, 之后每拍 delta 都超阈值被永久跳过 -> counts/pps 冻结
+      (现象: 采样心跳正常、rd_err=0、rps 恒为旧值)。修复: 毛刺拍直接把 last 重同步到
+      当前值再丢弃该拍; drive 增加编码器心跳看门狗(150ms 停滞即急停)。
+    - 健康诊断: /encoder/data 增加 samples/rd_err/raw 字段; /pid 增加 ticks。
+    - 待办: 落地负载(地面)场景复核增益; 后续加"前进距离/转角"指令与里程计。
 
 ## 已知问题
 
@@ -177,6 +192,7 @@
 3. 姿态解算: 互补滤波 (Python 仿真 → 移植 ESP32 → /attitude 接口)
 4. (已完成) 修 motor.c inverted 矛盾 —— 已实测并改写注释/日志
 5. (基本完成) Mahony /attitude: 符号已实测; 剩振动场景 kp 调参 (后续接姿态闭环/ROS)
+6. (基本完成) 遥控脚本 + 轮速闭环 PID (架空标定 ±5%, 待地面复核)
 5. ROS1 Noetic 环境 + cmd_vel 桥 (阶段 1 收尾)
 
 ## 参考

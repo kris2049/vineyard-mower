@@ -15,6 +15,8 @@ static const char *TAG = "encoder";
 #define ENC_GLITCH_NS   1000       // 1us 去抖, 滤掉编码器毛刺
 #define ENC_SAMPLE_MS   10         // 100Hz 采样, 用于计算每秒脉冲数
 #define ENC_PPR_DEFAULT ENCODER_DEFAULT_PPR
+#define ENC_MAX_DELTA   300        // 单次 10ms 增量上限(≈28rps): 超过视为毛刺丢弃,
+                                   // 防干扰/接线抖动产生的假尖峰污染 rps 与控制环
 
 // 每个轮子的 A/B GPIO + 显示名 (索引 = motor_id_t: FL,RL,FR,RR)
 typedef struct {
@@ -48,6 +50,9 @@ static volatile bool s_ch_ok[MOTOR_COUNT];     // 每路是否初始化成功 (f
 static volatile bool s_ready = false;
 static volatile bool s_reset_pending = false;
 static volatile uint32_t s_ppr = ENC_PPR_DEFAULT;
+static volatile uint32_t s_samples = 0;   // 采样任务心跳
+static volatile uint32_t s_rd_err = 0;    // PCNT 读取失败次数
+static volatile int32_t s_raw[MOTOR_COUNT]; // 最近读到的原始硬件计数
 
 // 单个通道配置: 若返回非 ESP_OK 则打印并跳过 (不 abort, 保证系统能启动)
 static void encoder_setup_unit(int idx)
@@ -133,6 +138,7 @@ static void encoder_sample_task(void *arg)
 
     for (;;) {
         vTaskDelayUntil(&wake, period);
+        s_samples++;
 
         if (s_reset_pending) {
             for (int i = 0; i < MOTOR_COUNT; i++) {
@@ -140,6 +146,7 @@ static void encoder_sample_task(void *arg)
                 last[i] = 0;
                 s_total[i] = 0;
                 s_pps[i] = 0.0f;
+                s_raw[i] = 0;
             }
             s_reset_pending = false;
         }
@@ -147,9 +154,20 @@ static void encoder_sample_task(void *arg)
         for (int i = 0; i < MOTOR_COUNT; i++) {
             if (!s_unit[i]) continue;
             int c = 0;
-            if (pcnt_unit_get_count(s_unit[i], &c) != ESP_OK) continue;
+            if (pcnt_unit_get_count(s_unit[i], &c) != ESP_OK) {
+                s_rd_err++;
+                continue;
+            }
+            s_raw[i] = c;
             // 16-bit 有符号增量: 跨过回绕边界时仍能恢复正确符号与幅度
             const int16_t delta = (int16_t)((int32_t)c - last[i]);
+            if (delta > ENC_MAX_DELTA || delta < -ENC_MAX_DELTA) {
+                // 超出物理上限: 典型毛刺(干扰把硬件计数跳变几百~几千)。
+                // 重设基线到当前值并丢弃本拍, 防止 delta 持续超限导致
+                // counts/pps 永久锁死 (raw 已变但 last 停留在旧值)。
+                last[i] = (int32_t)c;
+                continue;
+            }
             last[i] = (int32_t)c;
             // 按该路极性归一化: 轮子正转/前进 -> 正计数, 反转/后退 -> 负计数
             const int32_t n = (int32_t)delta * enc_polarity[i];
@@ -195,6 +213,18 @@ bool encoder_channel_ok(motor_id_t motor)
 {
     if (motor >= MOTOR_COUNT) return false;
     return s_ch_ok[motor];
+}
+
+void encoder_get_health(uint32_t *samples, uint32_t *rd_err)
+{
+    if (samples) *samples = s_samples;
+    if (rd_err)  *rd_err  = s_rd_err;
+}
+
+void encoder_get_raw(int32_t raw[MOTOR_COUNT])
+{
+    if (!raw) return;
+    for (int i = 0; i < MOTOR_COUNT; i++) raw[i] = s_raw[i];
 }
 
 void encoder_get_counts(int32_t counts[MOTOR_COUNT])
