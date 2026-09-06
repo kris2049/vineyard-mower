@@ -23,6 +23,9 @@ h2{color:#e0e0e0;margin-bottom:5px}
 .btn.down{grid-column:2;grid-row:3}
 .wifi-btn{position:fixed;top:10px;right:10px;background:#16213e;border:1px solid #0f3460;color:#aaa;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wifi-btn.connected{color:#0f0;border-color:#0f0}
+.nav{position:fixed;top:10px;left:10px;display:flex;gap:8px;z-index:9}
+.nav a{background:#16213e;border:1px solid #0f3460;color:#aaa;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px}
+.nav a:hover{background:#0f3460;color:#fff}
 .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:10}
 .modal.show{display:flex}
 .modal-box{background:#16213e;padding:20px;border-radius:12px;width:340px;max-height:80vh;overflow-y:auto;color:#e0e0e0}
@@ -46,6 +49,7 @@ h2{color:#e0e0e0;margin-bottom:5px}
 </style>
 </head>
 <body>
+<div class="nav"><a href="/imu">IMU</a><a href="/encoder">Encoder</a></div>
 <h2>Vineyard</h2>
 <div class="hint" id="hint">WASD/Arrows: move | Space: stop | Click buttons</div>
 <div class="speed-bar"><label>Speed</label><input type="range" id="speed" min="200" max="1023" value="600"><span id="spdVal">600</span></div>
@@ -185,7 +189,15 @@ document.addEventListener('visibilitychange', function(){
 var LS = 'vineyard_wifi';
 function loadPw(){ try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}} }
 function savePw(ssid,pw){ var p=loadPw(); p[ssid]=pw; localStorage.setItem(LS,JSON.stringify(p)); }
-function openWifi(){ document.getElementById('modal').classList.add('show'); updateStatus(); doScan(); }
+function openWifi(){
+ document.getElementById('modal').classList.add('show');
+ document.getElementById('apList').innerHTML='';
+ document.getElementById('pwInput').value='';
+ showMsg('点击 "Scan" 搜索附近 WiFi；仅查看详情不会断开当前连接');
+ updateStatus();
+ // 点开仅看上次连接状态, 不自动扫描: 需要列表时再手动点 "Scan"。
+ // 固件已保证在线(ONLINE)时扫描不打断当前连接。
+}
 function closeWifi(){ document.getElementById('modal').classList.remove('show'); }
 function showMsg(t,c){ var m=document.getElementById('msg'); m.textContent=t; m.className='msg '+(c||''); }
 
@@ -194,7 +206,12 @@ function updateStatus(){
   var b=document.getElementById('wifiBtn'), s=document.getElementById('statusMsg');
   if(d.ssid){ b.textContent=d.ssid; b.className='wifi-btn connected';
    s.textContent='Connected: '+d.ssid+'  IP: '+d.ip+'  RSSI: '+d.rssi+'dBm'; }
-  else{ b.textContent='WiFi'; b.className='wifi-btn'; s.textContent='Not connected'+(d.ap?' - join hotspot '+d.ap:''); }
+  else{
+   b.textContent='WiFi'; b.className='wifi-btn';
+   if(d.state==='failed'&&d.err){ s.textContent='连接失败: '+d.err; }
+   else if(d.state==='connecting'){ s.textContent='正在连接...'; }
+   else{ s.textContent='Not connected'+(d.ap?' - join hotspot '+d.ap:''); }
+  }
  });
 }
 setInterval(updateStatus, 5000);
@@ -202,6 +219,7 @@ setInterval(updateStatus, 5000);
 function doScan(){
  showMsg('Scanning...');
  fetch('/scan').then(function(r){return r.json()}).then(function(d){
+  if(d.err){ showMsg(d.err==='scan_busy'?'正在连接中, 请稍后再扫':'扫描失败','err'); return; }
   var list=document.getElementById('apList'), pw=loadPw();
   list.innerHTML=''; window._selAp=''; window._selAuth=0;
   d.aps.forEach(function(ap){
@@ -218,17 +236,57 @@ function doScan(){
  }).catch(function(){showMsg('Scan failed','err')});
 }
 
+var connecting=false;
 function doConnect(){
+ if(connecting){return}
  if(!window._selAp){showMsg('Select a network','err');return}
  var pw=document.getElementById('pwInput').value;
  if(window._selAuth>0&&!pw){showMsg('Password required','err');return}
  savePw(window._selAp,pw);
- showMsg('Connecting...','ok');
+ connecting=true;
+ showMsg('正在连接 '+window._selAp+' ... 最多约 15 秒','ok');
  fetch('/connect',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'ssid='+encodeURIComponent(window._selAp)+'&pass='+encodeURIComponent(pw)})
  .then(function(r){return r.text()}).then(function(t){
-  if(t==='OK'){showMsg('OK! Switching...','ok');setTimeout(function(){closeWifi();updateStatus()},2000)}
-  else showMsg(t,'err');
+  if(t!=='OK'){
+   connecting=false;
+   showMsg(t==='BUSY' ? '已有连接任务进行中, 请稍候' : t,'err');
+   return;
+  }
+  waitConnectResult(window._selAp);
+ }).catch(function(){
+  // 请求可能因网络切换而中断: 不当作失败, 继续轮询 /status 等结果
+  showMsg('连接请求已提交, 正在切换网络...','ok');
+  waitConnectResult(window._selAp);
  });
+}
+
+// 配网是异步的: 每秒轮询 /status, 直到连接成功 / 固件上报失败原因 / 超时
+function waitConnectResult(ssid){
+ var tries=0, failFetch=0;
+ var iv=setInterval(function(){
+  tries++;
+  fetch('/status').then(function(r){return r.json()}).then(function(d){
+   failFetch=0;
+   if(d.ssid){
+    connecting=false; clearInterval(iv);
+    showMsg('连接成功: '+d.ssid+'  IP: '+d.ip,'ok');
+    // 配网成功后自动跳到小车新 IP (AP 信道已与路由器一致, 旧热点页面可能不可达)
+    setTimeout(function(){ location.href='http://'+d.ip+'/'; }, 1500);
+   } else if(d.state==='failed' && d.err){
+    connecting=false; clearInterval(iv);
+    showMsg('连接失败: '+d.err,'err');
+   } else if(tries>=18){
+    connecting=false; clearInterval(iv);
+    showMsg('连接超时, 请检查密码/信号后重试或换个网络','err');
+   }
+  }).catch(function(){
+   failFetch++;
+   if(failFetch>=4){
+    connecting=false; clearInterval(iv);
+    showMsg('页面暂时中断(网络切换中), 请到小车新页面查看状态','err');
+   }
+  });
+ },1000);
 }
 </script>
 </body>

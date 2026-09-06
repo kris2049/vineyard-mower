@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vineyard OTA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#e0e0e0;font-family:Arial;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{background:#16213e;padding:24px;border-radius:12px;width:min(92vw,380px);border:1px solid #0f3460}
+h2{font-size:18px;margin-bottom:8px}
+p{color:#888;font-size:12px;line-height:1.7;margin-bottom:14px}
+input[type=file]{width:100%;padding:8px;margin-bottom:12px;color:#ccc;background:#1a1a2e;border:1px solid #0f3460;border-radius:6px;font-size:13px}
+button{width:100%;padding:12px;border:none;border-radius:8px;background:#0f3460;color:#fff;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5}
+#log{margin-top:12px;font-size:12px;color:#0ff;white-space:pre-wrap;word-break:break-all;min-height:16px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>固件升级 (OTA)</h2>
+  <p>选择编译产物 vineyard_fw.bin 上传。升级期间请勿断电; 设备会自动重启, 约 5 秒后恢复。</p>
+  <input type="file" id="fw" accept=".bin">
+  <button id="btn">上传并重启</button>
+  <div id="log"></div>
+</div>
+<script>
+var fw = document.getElementById('fw');
+var btn = document.getElementById('btn');
+var logEl = document.getElementById('log');
+function log(s){ logEl.textContent = s; }
+btn.onclick = function(){
+  var f = fw.files[0];
+  if(!f){ log('请先选择 .bin 固件'); return; }
+  if(!/\.bin$/i.test(f.name)){ log('请选择 idf.py build 生成的 .bin 文件'); return; }
+  log('上传中 0%');
+  btn.disabled = true;
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/ota');
+  xhr.upload.onprogress = function(e){
+    if(e.lengthComputable){
+      log('上传中 ' + Math.min(100, Math.round(e.loaded / e.total * 100)) + '%');
+    }
+  };
+  xhr.onload = function(){
+    log(xhr.status === 200 ? '上传成功: ' + xhr.responseText : 'HTTP ' + xhr.status + ': ' + xhr.responseText);
+    if(xhr.status === 200){
+      setTimeout(function(){ location.reload(); }, 6000);
+    } else {
+      btn.disabled = false;
+    }
+  };
+  xhr.onerror = function(){ log('网络错误, 请确认仍连着小车'); btn.disabled = false; };
+  xhr.send(f);
+};
+</script>
+</body>
+</html>

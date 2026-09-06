@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Encoder Monitor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;padding:16px}
+.header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#f44;transition:background .3s}
+.dot.on{background:#2ea043;box-shadow:0 0 8px #2ea043}
+.dot.warn{background:#d29922}
+.sub{color:#8b949e;font-size:12px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px}
+.card.bad{border-color:#f85149}
+.card.bad .val.cnt{color:#f85149}
+.card .name{font-size:12px;color:#8b949e;margin-bottom:6px}
+.card .badge{display:none;margin-left:6px;padding:1px 6px;border-radius:4px;background:#f85149;color:#fff;font-size:10px;vertical-align:middle}
+.card .badge.show{display:inline}
+.card .val{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.card .val.cnt{color:#58a6ff}
+.card .val.pps{color:#3fb950}
+.card .val.rps{color:#d29922}
+.card .unit{font-size:12px;color:#8b949e;margin-left:4px}
+.row{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:13px}
+.row .item{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between}
+.row .item b{color:#58a6ff;font-variant-numeric:tabular-nums}
+.footer{color:#8b949e;font-size:11px;text-align:center;margin-top:10px;line-height:1.7}
+.btn{background:#21262d;border:1px solid #30363d;border-radius:8px;color:#e6edf3;padding:8px 16px;cursor:pointer;font-size:13px}
+.btn:active{background:#30363d}
+.btn.warn{color:#f85149;border-color:#f85149}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Encoder Monitor</h1>
+  <div class="dot" id="dot"></div>
+  <div class="sub" id="status">connecting...</div>
+</div>
+
+<div class="grid" id="cards"></div>
+
+<div class="row">
+  <div class="item"><span>每转脉冲数 (PPR)</span><b id="ppr">--</b></div>
+  <div class="item"><span>当前使用的转速换算 = pps ÷ PPR</span><b id="ppr_info">--</b></div>
+</div>
+
+<div style="text-align:center;margin-bottom:14px">
+  <button class="btn warn" id="resetBtn">将计数清零</button>
+</div>
+
+<div class="row">
+  <div class="item"><span>标定 PPR（每轮转一圈的脉冲数）</span>
+    <b><input type="number" id="pprInput" min="1" max="100000" value="" style="width:110px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 8px;font-size:14px;text-align:right"></b></div>
+</div>
+<div style="text-align:center;margin-bottom:14px">
+  <button class="btn" id="savePprBtn">保存 PPR（写入 NVS，掉电不丢）</button>
+</div>
+
+<div class="footer">
+  自动刷新 10Hz · 数据来源 /encoder/data<br>
+  count 为自启动/清零以来的累计正交脉冲，已按每路极性归一化：<br>
+  小车前进（up）时四路均为 +，后退为 −；原地右转=左轮+右轮−。<br>
+  若某路标红“未就绪”= 该路初始化失败（接线/引脚被 flash 占用等），并非静止为 0。<br>
+  ⚠️ 驱动板 E# 插口与轮子的对应关系尚未实测标定，下方轮名可能不匹配，<br>
+  请手转单个轮子观察哪个 count 在动，再回填固件里的映射。
+</div>
+
+<script>
+var LABELS=["左前FL","左后RL","右前FR","右后RR"];
+var dot=document.getElementById('dot'), st=document.getElementById('status');
+var cardsEl=document.getElementById('cards'), pprEl=document.getElementById('ppr'),
+    pprInfoEl=document.getElementById('ppr_info'),
+    pprInput=document.getElementById('pprInput');
+var fails=0;
+
+// 构建 4 张卡片
+var elEl={};
+for (var i=0;i<4;i++){
+  var c=document.createElement('div'); c.className='card';
+  c.innerHTML='<div class="name">'+LABELS[i]+'<span class="badge" id="bad'+i+'">未就绪</span></div>'+
+    '<div><span class="val cnt" id="cnt'+i+'">--</span><span class="unit">pulse</span></div>'+
+    '<div><span class="val pps" id="pps'+i+'">--</span><span class="unit">pps</span></div>'+
+    '<div><span class="val rps" id="rps'+i+'">--</span><span class="unit">rps</span></div>';
+  cardsEl.appendChild(c);
+}
+
+function setStatus(t,c){ st.textContent=t; dot.className='dot '+(c||''); }
+
+function poll(){
+  fetch('/encoder/data').then(function(r){return r.json()}).then(function(d){
+    fails=0;
+    var counts=d.counts||[], pps=d.pps||[], rps=d.rps||[];
+    var ch=d.ch||[1,1,1,1];
+    var bad=[];
+    for (var i=0;i<4;i++){
+      document.getElementById('cnt'+i).textContent=(counts[i]!==undefined)?counts[i]:'--';
+      document.getElementById('pps'+i).textContent=(pps[i]!==undefined)?pps[i].toFixed(1):'--';
+      document.getElementById('rps'+i).textContent=(rps[i]!==undefined)?rps[i].toFixed(2):'--';
+      var card=cardsEl.children[i], b=document.getElementById('bad'+i);
+      if(ch[i]===0){ card.classList.add('bad'); b.classList.add('show'); bad.push(LABELS[i]); }
+      else{ card.classList.remove('bad'); b.classList.remove('show'); }
+    }
+    if(bad.length){ setStatus('未就绪: '+bad.join(', '),'warn'); }
+    else{ setStatus('online','on'); }
+    if(d.ppr!==undefined&&d.ppr!==null){
+      pprEl.textContent=d.ppr;
+      pprInfoEl.textContent='ppr='+d.ppr;
+      if(document.activeElement!==pprInput){ pprInput.value=d.ppr; }
+    }
+  }).catch(function(){
+    fails++; if(fails>3) setStatus('连接中断, 重试中...','warn');
+  });
+}
+
+document.getElementById('resetBtn').addEventListener('click',function(){
+  fetch('/encoder/reset').then(function(r){return r.text()}).then(function(t){
+    if(t==='OK'){ setStatus('已清零','on'); }
+  }).catch(function(){});
+});
+
+document.getElementById('savePprBtn').addEventListener('click',function(){
+  var v=parseInt(pprInput.value,10);
+  if(!v||v<1||v>100000){ setStatus('PPR 无效 (1..100000)','warn'); return; }
+  fetch('/encoder/ppr?value='+v).then(function(r){return r.text()}).then(function(t){
+    if(t.indexOf('OK')===0){ setStatus('已保存 PPR='+v,'on'); pprEl.textContent=v; }
+    else{ setStatus(t,'warn'); }
+  }).catch(function(){ setStatus('保存失败','warn'); });
+});
+
+setInterval(poll,100); poll();
+</script>
+</body>
+</html>

@@ -29,6 +29,10 @@ canvas{display:block;width:100%}
 #chart{height:200px}
 .attitude{display:flex;justify-content:space-around;margin-top:8px;font-size:13px}
 .attitude b{color:#58a6ff;font-variant-numeric:tabular-nums}
+.btn{background:#21262d;border:1px solid #30363d;border-radius:8px;color:#e6edf3;padding:8px 16px;cursor:pointer;font-size:13px}
+.btn:active{background:#30363d}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.warn{color:#f85149;border-color:#f85149}
 .footer{color:#8b949e;font-size:11px;text-align:center;margin-top:10px}
 </style>
 </head>
@@ -57,10 +61,29 @@ canvas{display:block;width:100%}
       <span>Roll <b id="roll">0.0°</b></span>
       <span>Pitch <b id="pitch">0.0°</b></span>
     </div>
+    <div class="attitude" style="margin-top:4px;font-size:12px">
+      <span style="color:#8b949e">Mahony: Roll <b id="froll" style="color:#3fb950">--</b></span>
+      <span style="color:#8b949e">Pitch <b id="fpitch" style="color:#3fb950">--</b></span>
+      <span style="color:#8b949e">Yaw <b id="fyaw" style="color:#8b949e">--</b></span>
+    </div>
   </div>
   <div class="panel">
     <h2>实时曲线 (最近 8 秒)</h2>
     <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:14px">
+  <h2>IMU 静态校准</h2>
+  <div style="font-size:12px;color:#8b949e;margin-bottom:10px;line-height:1.7">
+    把小车放在<strong style="color:#e6edf3">水平地面</strong>、电机停止、完全静止，再点“开始校准”。<br>
+    固件采样约 1.2 秒，自动记录陀螺零偏 + 芯片安装倾角修正，存入 NVS（掉电不丢）。<br>
+    校准成功后静止时 Roll/Pitch 应接近 0°，az ≈ 1.000g。
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <button class="btn" id="calibBtn">开始校准</button>
+    <button class="btn warn" id="calibClearBtn">清除校准</button>
+    <span id="calibMsg" style="font-size:12px;color:#8b949e">--</span>
   </div>
 </div>
 
@@ -173,6 +196,45 @@ function drawChart(){
   chx.strokeStyle='#21262d'; chx.lineWidth=1;
   chx.beginPath(); chx.moveTo(0,h/2); chx.lineTo(w,h/2); chx.stroke();
 }
+
+// ---- 姿态滤波 (Mahony, 10Hz 轮询 /attitude) ----
+var froll=document.getElementById('froll'), fpitch=document.getElementById('fpitch'),
+    fyaw=document.getElementById('fyaw');
+function pollAttitude(){
+ fetch('/attitude').then(function(r){return r.json()}).then(function(d){
+  if(d.ok){ froll.textContent=d.roll.toFixed(1)+'°'; fpitch.textContent=d.pitch.toFixed(1)+'°'; fyaw.textContent=d.yaw.toFixed(1)+'°'; }
+ }).catch(function(){});
+}
+setInterval(pollAttitude,200); pollAttitude();
+
+// ---- IMU 校准 ----
+var calibBtn=document.getElementById('calibBtn'),
+    calibClearBtn=document.getElementById('calibClearBtn'),
+    calibMsg=document.getElementById('calibMsg');
+
+function calibRefresh(){
+ fetch('/imu/calib').then(function(r){return r.json()}).then(function(d){
+  calibMsg.textContent=d.msg||'--';
+  if(d.state==='busy'){ calibMsg.style.color='#d29922'; calibBtn.disabled=true; }
+  else if(d.state==='ok'){ calibMsg.style.color='#3fb950'; calibBtn.disabled=false; }
+  else if(d.state==='fail'){ calibMsg.style.color='#f85149'; calibBtn.disabled=false; }
+  else{ calibMsg.style.color='#8b949e'; calibBtn.disabled=false; }
+ }).catch(function(){});
+}
+calibBtn.addEventListener('click',function(){
+ if(calibBtn.disabled)return;
+ fetch('/imu/calib',{method:'POST',body:'run'})
+  .then(function(r){return r.json()}).then(function(){
+   calibMsg.textContent='采集中, 请保持小车水平静止...'; calibMsg.style.color='#d29922';
+   calibRefresh();
+  }).catch(function(){});
+});
+calibClearBtn.addEventListener('click',function(){
+ fetch('/imu/calib',{method:'POST',body:'clear'})
+  .then(function(r){return r.json()}).then(function(d){ calibMsg.textContent=d.msg||'已清除'; calibRefresh(); })
+  .catch(function(){});
+});
+setInterval(calibRefresh,500); calibRefresh();
 
 setInterval(poll,50); poll();
 window.addEventListener('resize',function(){drawLevel(parseFloat(rollEl.textContent),parseFloat(pitchEl.textContent));drawChart();});

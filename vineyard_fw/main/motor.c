@@ -9,11 +9,13 @@ typedef struct {
     gpio_num_t in1;
     gpio_num_t in2;
     ledc_channel_t ledc_ch;
-    bool inverted;        // 物理反向: true=右侧电机, 正转指令需翻转GPIO方向
+    // 每路电机的物理方向修正标志, 由实车运动测试校准得出, 与左右侧无必然关系。
+    // true=该路正转指令需翻转 GPIO 方向, 修改前必须重新实测前进/后退/原地左右转。
+    bool inverted;
 } motor_pin_t;
 
 // FL=通道B, RL=通道A, FR=通道C, RR=通道D
-// 右侧电机(FR/RR)物理安装镜像, inverted=true 自动修正
+// 实测校准的 inverted: FL=true, RL=false, FR=true, RR=false
 static const motor_pin_t motor_pins[MOTOR_COUNT] = {
     [MOTOR_FL] = { .pwm = MOTOR_FL_PWM, .in1 = MOTOR_FL_IN1, .in2 = MOTOR_FL_IN2, .ledc_ch = LEDC_CHANNEL_0, .inverted = true  },
     [MOTOR_RL] = { .pwm = MOTOR_RL_PWM, .in1 = MOTOR_RL_IN1, .in2 = MOTOR_RL_IN2, .ledc_ch = LEDC_CHANNEL_1, .inverted = false },
@@ -65,7 +67,7 @@ esp_err_t motor_init(void)
     ESP_ERROR_CHECK(gpio_config(&stby_cfg));
     gpio_set_level(MOTOR_STBY, 0);
 
-    ESP_LOGI(TAG, "4ch driver ready (PWM %ld Hz), inverted: FL/RL=false  FR/RR=true", MOTOR_PWM_FREQ);
+    ESP_LOGI(TAG, "4ch driver ready (PWM %ld Hz), inverted: FL=true RL=false FR=true RR=false", MOTOR_PWM_FREQ);
     return ESP_OK;
 }
 
@@ -77,7 +79,7 @@ void motor_set(motor_id_t motor, int16_t duty)
 
     const motor_pin_t *p = &motor_pins[motor];
 
-    // 物理反向修正: 右侧电机安装镜像, 翻转逻辑方向
+    // 按实测校准的 per-channel 标志修正逻辑方向
     if (p->inverted) duty = -duty;
 
     if (duty > 0) {

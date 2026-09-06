@@ -14,11 +14,17 @@ ESP32-S3 四驱小车下位机固件 (vineyard_fw): 负责电机控制 + MPU-605
 cd vineyard_fw
 
 # 编译
+export IDF_SKIP_CHECK_SUBMODULES=1   # 本机 IDF 由 gitee+tarball 方式安装, 构建需要跳过子模块 git 检查
 idf.py build
 
 # 烧录 (Mac 上串口一般是 /dev/cu.usbserial-xxx 或 /dev/cu.wchusbserialxxx)
 ls /dev/cu.*          # 先找串口
 idf.py -p /dev/cu.usbserial-XXX flash
+
+# 网络烧录 OTA (首次需 USB 引导一次, 之后不再插线)
+./ota_flash.sh <小车IP>               # 默认上传 vineyard_fw/build/vineyard_fw.bin
+# 手动等价: curl -sS -H 'Content-Type: application/octet-stream' \
+#           --data-binary @vineyard_fw/build/vineyard_fw.bin http://<小车IP>/ota
 
 # 擦除 flash (换 WiFi 默认配置时必须, 否则 NVS 旧配置优先)
 idf.py -p /dev/cu.usbserial-XXX erase-flash
@@ -46,10 +52,16 @@ idf.py -p /dev/cu.usbserial-XXX monitor
 | `GET /` | Web 遥控页 (方向+调速+WiFi Manager) |
 | `GET /cmd?act=up\|down\|left\|right\|stop&spd=N` | 电机控制 |
 | `GET /stop` | 紧急停止 |
-| `GET /status` | JSON: ssid/ip/rssi/imu(0x68 sda=17 scl=18) |
+| `GET /status` | JSON: ssid/ip/rssi/state(connected/connecting/failed/idle)/err/imu(0x68 sda=17 scl=18) |
 | `GET /imu` | IMU 监控页 (20Hz, 人工地平线水平仪) |
 | `GET /imu/data` | JSON 六轴数据 (车体系) |
-| `GET /scan` + `POST /connect` | WiFi 扫描/配网 (存 NVS) |
+| `GET /scan` + `POST /connect` | WiFi 扫描/配网; /connect 异步尝试, 页面轮询 /status 拿结果, **成功才写 NVS** |
+| `GET /ota` | OTA 固件上传页 (内嵌 ota.html) |
+| `POST /ota` | 上传固件 bin (原始 body), 校验通过后写入空闲 OTA 分区并自动重启 |
+
+**网络烧录前提**: 分区表已改为 factory+ota_0+ota_1 (partitions.csv), 首次必须 USB 烧一次新分区表/bootloader; 之后 `idf.py build` → `./ota_flash.sh <IP>` 即可。开启 bootloader 回滚, 新固件启动失败会自动退回旧版, 不会变砖。
+
+**状态 (2026-09-04)**: 网络 OTA 已实测通过 — ota_0/ota_1 交替刷写 + 回滚确认 (`OTA app (ota_x) marked valid: ESP_OK`) 均正常。当前 WiFi: CMCC-yesp @ 192.168.1.6。
 
 **WiFi 配网不烧录**: 手机连热点 Vineyard_BEEC(开放) → http://192.168.4.1 → WiFi Manager。STA 连不上时热点也在(APSTA 常开)。
 
@@ -61,8 +73,11 @@ motor.c/h       4路电机差速 (注意 inverted 问题见下)
 wifi_ctrl.c     WiFi STA+AP、HTTP 服务器、全部 handler
 i2c_scan.c/h    启动时自动扫描 I2C 找 MPU-6050 (结果存 g_imu_addr/sda/scl)
 mpu6050.c/h     驱动: init(唤醒+量程±2g/±250dps) + read + to_body(坐标转换)
+ota.c/h         OTA 网络烧录: POST /ota 接收固件 + mark valid 回滚保护
 index.html      遥控页 (内嵌)
 imu.html        IMU 监控页 (内嵌, 20Hz 轮询 /imu/data)
+ota.html        OTA 上传页 (内嵌)
+partitions.csv  分区表: nvs/otadata/phy_init/factory/ota_0/ota_1 (32MB flash)
 ```
 
 **内嵌页面改动后必须重新编译烧录; 浏览器测试要 Ctrl+F5 强刷。**
@@ -71,7 +86,7 @@ imu.html        IMU 监控页 (内嵌, 20Hz 轮询 /imu/data)
 
 1. `vineyard_controller.py` (根目录) 走 **TCP 8888**, 与固件 **HTTP** 协议不匹配, 连不上。修法: 改成 HTTP 请求或删掉
 2. `motor.c` 的 `inverted` 数组 (FL=true, FR=true) 与日志 "FL/RL=false FR/RR=true" 及注释("右侧电机镜像")矛盾 — 需上电实测哪几路反转后统一
-3. sdkconfig flash 写 2MB, 实际 32MB OPI flash — 警告无害, 不管
+3. ~~sdkconfig flash 写 2MB, 实际 32MB OPI flash~~ → 2026-09-03 已改为 32MB + OTA 分区表 (见 partitions.csv)
 
 ## 编码规则 (项目约定)
 
@@ -79,6 +94,13 @@ imu.html        IMU 监控页 (内嵌, 20Hz 轮询 /imu/data)
 - 电机测试前确认 PWM 参数防堵转; 改 GPIO 必须更新 docs/pinout.md
 - 新算法先 Python 仿真验证再移植 ESP32
 - 烧录前确认串口号; 状态类信息优先暴露成 HTTP JSON 接口(串口日志时序难抓)
+
+### WiFi 页面交互约定 (2026-09-04 踩坑后固化)
+
+- 右上角网络按钮 = **查看详情**, 打开弹窗**禁止自动触发 /scan**; 扫描只由用户显式点 "Scan" 触发
+- 固件 `/scan` **禁止无条件断开已连接 STA**: 已连接时直接扫描; 仅当 scan_start 返回占用错误(正处于连接/重试)才断开, 扫完立即恢复连接
+- STA 掉线用 3s 低频重连 (wifi_reconnect_task), 禁止失败即无缝重连 (会打断 AP beacon, 导致热点搜不到/连不上)
+- 手机连热点配网期间 (s_ap_client) 暂停 STA 自动重连, 配网完成后由 /connect 显式发起连接
 
 ## 环境搭建 (macOS, 首次)
 
@@ -94,6 +116,13 @@ cd esp-idf && ./install.sh esp32s3
 ```
 
 注意: ESP-IDF 安装需要 Python 3.x, install.sh 会自动建 venv。若 export.sh 报 python 相关错误, 参照 ESP-IDF 官方 get-started 文档。
+
+## 本机环境状态 (2026-09-03, Mac Codex 已装好)
+
+- ESP-IDF v6.0.2 位于 ~/esp/esp-idf (gitee 浅克隆 + codeload 逐个子模块 tarball 补齐, SHA 已校验)
+- cmake/ninja 已装 (Homebrew); Python 3.14.7 venv 正常, 首次编译已验证通过
+- ⚠️ 由于子模块无 git 元数据, 每次 `idf.py build` 前需 `export IDF_SKIP_CHECK_SUBMODULES=1` (已写入上方命令)
+- 编译产物: vineyard_fw.bin 约 885KB (OTA 分区 2MB 余量 58%)
 
 ## 进度与待办
 
