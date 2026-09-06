@@ -11,6 +11,10 @@ vineyard_fw/ota_boot.log
 # macOS
 .DS_Store
 
+# Python
+__pycache__/
+*.pyc
+
 # IDE
 .vscode/
 .idea/
