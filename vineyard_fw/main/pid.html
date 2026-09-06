@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PID 轮速闭环</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;padding:16px}
+.header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#f44;transition:background .3s}
+.dot.on{background:#2ea043;box-shadow:0 0 8px #2ea043}
+.dot.warn{background:#d29922}
+.sub{color:#8b949e;font-size:12px;margin-left:auto}
+.panel{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:13px;color:#8b949e;margin-bottom:10px;font-weight:500}
+.gain-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.gain-row label{font-size:12px;color:#8b949e}
+.gain-row input{width:80px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 8px;font-size:14px;text-align:right}
+.btn{background:#21262d;border:1px solid #30363d;border-radius:8px;color:#e6edf3;padding:7px 14px;cursor:pointer;font-size:13px}
+.btn:active{background:#30363d}
+.btn.go{background:#1f6feb;border-color:#1f6feb}
+.btn.stop{background:#f85149;border-color:#f85149}
+.btn.off{background:#0f3460;border-color:#0f3460}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;text-align:center;border-bottom:1px solid #21262d}
+th{color:#8b949e;font-size:12px;font-weight:500}
+td.val{font-variant-numeric:tabular-nums;color:#58a6ff}
+td.duty{font-variant-numeric:tabular-nums;color:#d29922}
+input[type=number]{width:76px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 6px;font-size:13px;text-align:right}
+.op-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.health{font-size:12px;color:#8b949e;line-height:1.8}
+.footer{color:#8b949e;font-size:11px;text-align:center;margin-top:10px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>PID 轮速闭环</h1>
+  <div class="dot" id="dot"></div>
+  <div class="sub" id="status">connecting...</div>
+</div>
+
+<div class="panel">
+  <h2>增益 (duty = ff×目标 + kp×误差 + ki×∫误差)</h2>
+  <div class="gain-row">
+    <label>kp <input type="number" step="1" id="kpInput"></label>
+    <label>ki <input type="number" step="0.5" id="kiInput"></label>
+    <label>ff <input type="number" step="1" id="ffInput"></label>
+    <button class="btn go" id="applyGain">应用增益</button>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>目标转速 (rps, 归一化坐标系: 前进=+ / 后退=-)</h2>
+  <table>
+    <tr><th>轮</th><th>目标 rps</th><th>实测 rps</th><th>输出 duty</th><th>就绪</th></tr>
+    <tr><td>左前 FL</td><td><input type="number" step="0.1" id="tgt0"></td>
+        <td class="val" id="rps0">--</td><td class="duty" id="duty0">--</td><td id="ch0">--</td></tr>
+    <tr><td>左后 RL</td><td><input type="number" step="0.1" id="tgt1"></td>
+        <td class="val" id="rps1">--</td><td class="duty" id="duty1">--</td><td id="ch1">--</td></tr>
+    <tr><td>右前 FR</td><td><input type="number" step="0.1" id="tgt2"></td>
+        <td class="val" id="rps2">--</td><td class="duty" id="duty2">--</td><td id="ch2">--</td></tr>
+    <tr><td>右后 RR</td><td><input type="number" step="0.1" id="tgt3"></td>
+        <td class="val" id="rps3">--</td><td class="duty" id="duty3">--</td><td id="ch3">--</td></tr>
+  </table>
+  <div class="op-row">
+    <button class="btn go" id="btnUp">前进 2 rps</button>
+    <button class="btn" id="btnDown">后退 2 rps</button>
+    <button class="btn" id="btnRight">原地右转</button>
+    <button class="btn" id="btnLeft">原地左转</button>
+    <button class="btn stop" id="btnStop">停止</button>
+    <button class="btn off" id="btnSetTgt">按输入值设速</button>
+  </div>
+</div>
+
+<div class="panel health" id="health">--</div>
+
+<div class="footer">
+  刷新 10Hz · 数据 /pid?json=1 + /encoder/data<br>
+  前进: 四轮 +目标; 后退: 四轮 -目标; 右转: 左+右-; 左转: 左-右+。<br>
+  ⚠ 设速后进入闭环, 轮子会按 rps 转动; 测试请架空车轮。
+</div>
+
+<script>
+var LABELS=['左前FL','左后RL','右前FR','右后RR'];
+var dot=document.getElementById('dot'), st=document.getElementById('status');
+var healthEl=document.getElementById('health');
+var fails=0;
+
+function setStatus(t,c){ st.textContent=t; dot.className='dot '+(c||''); }
+
+function getJson(url){
+  return fetch(url).then(function(r){return r.json()});
+}
+
+function applyTarget(fl,rl,fr,rr){
+  document.getElementById('tgt0').value=fl;
+  document.getElementById('tgt1').value=rl;
+  document.getElementById('tgt2').value=fr;
+  document.getElementById('tgt3').value=rr;
+  sendVel();
+}
+
+function sendVel(){
+  var t=[0,1,2,3].map(function(i){
+    var v=parseFloat(document.getElementById('tgt'+i).value);
+    return isNaN(v)?0:v;
+  });
+  fetch('/vel?fl='+t[0]+'&rl='+t[1]+'&fr='+t[2]+'&rr='+t[3]).catch(function(){});
+}
+
+function stopAll(){ fetch('/cmd?act=stop').catch(function(){}); }
+
+document.getElementById('applyGain').addEventListener('click',function(){
+  var kp=parseFloat(document.getElementById('kpInput').value);
+  var ki=parseFloat(document.getElementById('kiInput').value);
+  var ff=parseFloat(document.getElementById('ffInput').value);
+  if(isNaN(kp)||isNaN(ki)||isNaN(ff)) return;
+  fetch('/pid?kp='+kp+'&ki='+ki+'&ff='+ff).catch(function(){});
+});
+document.getElementById('btnUp').addEventListener('click',function(){ applyTarget(2,2,2,2); });
+document.getElementById('btnDown').addEventListener('click',function(){ applyTarget(-2,-2,-2,-2); });
+document.getElementById('btnRight').addEventListener('click',function(){ applyTarget(1.5,1.5,-1.5,-1.5); });
+document.getElementById('btnLeft').addEventListener('click',function(){ applyTarget(-1.5,-1.5,1.5,1.5); });
+document.getElementById('btnSetTgt').addEventListener('click',sendVel);
+document.getElementById('btnStop').addEventListener('click',stopAll);
+
+function poll(){
+  getJson('/pid?json=1').then(function(p){
+    fails=0;
+    document.getElementById('kpInput').value=p.kp;
+    document.getElementById('kiInput').value=p.ki;
+    document.getElementById('ffInput').value=p.ff;
+    var d=p.duty||[0,0,0,0];
+    for(var i=0;i<4;i++) document.getElementById('duty'+i).textContent=d[i];
+    setStatus(p.active?'CLOSED-LOOP active':'idle', p.active?'on':'');
+    return getJson('/encoder/data');
+  }).then(function(e){
+    var rps=e.rps||[0,0,0,0];
+    var ch=e.ch||[1,1,1,1];
+    for(var i=0;i<4;i++){
+      document.getElementById('rps'+i).textContent=rps[i].toFixed(2);
+      document.getElementById('ch'+i).textContent=ch[i]?'OK':'未就绪';
+    }
+    healthEl.textContent='心跳 samples='+e.samples+'  rd_err='+e.rd_err+
+      '   PPR='+e.ppr+'  counts=['+e.counts.join(',')+']';
+  }).catch(function(){
+    fails++; if(fails>3) setStatus('连接中断, 重试中...','warn');
+  });
+}
+
+setInterval(poll,200); poll();
+</script>
+</body>
+</html>

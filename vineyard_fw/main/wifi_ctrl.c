@@ -60,6 +60,8 @@ extern const uint8_t imu_html_start[]   asm("_binary_imu_html_start");
 extern const uint8_t imu_html_end[]     asm("_binary_imu_html_end");
 extern const uint8_t encoder_html_start[] asm("_binary_encoder_html_start");
 extern const uint8_t encoder_html_end[]   asm("_binary_encoder_html_end");
+extern const uint8_t pid_html_start[]     asm("_binary_pid_html_start");
+extern const uint8_t pid_html_end[]       asm("_binary_pid_html_end");
 
 static const char *wifi_reason_text(int reason);   // 前向声明: 事件处理器(前)与定义(后)共用
 
@@ -476,12 +478,20 @@ static esp_err_t pid_handler(httpd_req_t *req)
 {
     char query[64] = {0};
     bool tune = false;
+    bool want_json = false;
     float kp = 0, ki = 0, ff = 0;
     if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK) {
-        char kp_s[16] = {0}, ki_s[16] = {0}, ff_s[16] = {0};
+        char kp_s[16] = {0}, ki_s[16] = {0}, ff_s[16] = {0}, j_s[8] = {0};
+        if (httpd_query_key_value(query, "json", j_s, sizeof(j_s)) == ESP_OK) want_json = true;
         if (httpd_query_key_value(query, "kp", kp_s, sizeof(kp_s)) == ESP_OK) { kp = atof(kp_s); tune = true; }
         if (httpd_query_key_value(query, "ki", ki_s, sizeof(ki_s)) == ESP_OK) { ki = atof(ki_s); tune = true; }
         if (httpd_query_key_value(query, "ff", ff_s, sizeof(ff_s)) == ESP_OK) { ff = atof(ff_s); tune = true; }
+    }
+    if (!tune && !want_json) {
+        // 无参数: 返回 PID 控制台页面; 有 kp/ki/ff/json 参数: 返回 JSON (脚本兼容)
+        httpd_resp_set_type(req, "text/html");
+        httpd_resp_send(req, (const char *)pid_html_start, pid_html_end - pid_html_start);
+        return ESP_OK;
     }
     if (tune) drive_set_pid(kp, ki, ff);
 
