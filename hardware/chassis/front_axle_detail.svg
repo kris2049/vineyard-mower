@@ -27,7 +27,7 @@
   </defs>
   <rect class="bg" width="1600" height="1000"/>
   <text x="40" y="40" class="title">前轴整体摇摆梁 — 铰接与销轴细节 v0.5</text>
-  <text x="40" y="64" class="sub">所有摇臂/避震/扭矩拉杆均为双剪切耳板 + 销轴；不得单侧悬臂。销轴带衬套、平垫、尼龙锁紧螺母。</text>
+  <text x="40" y="64" class="sub">所有摇臂/避震/扭矩拉杆均为双剪切耳板 + 金属销轴；不得单侧悬臂。销轴带青铜衬套、平垫、R形销防脱。</text>
 
   <!-- LEFT: front view -->
   <rect class="panel" x="40" y="95" width="680" height="840" rx="8"/>
@@ -112,6 +112,6 @@
   <circle cx="1495" cy="380" r="12" fill="#cfd8e3"/>
   <text x="1480" y="410" class="s">平垫+尼龙螺母</text>
   <text x="1288" y="530" class="s">装配顺序：耳板A→衬套→杆端→衬套→耳板B</text>
-  <text x="1288" y="550" class="s">销轴涂防咬合剂；螺母锁紧后开口销/双螺母防松</text>
+  <text x="1288" y="550" class="s">销轴涂防咬合剂；端部穿 R 形销防脱（替代开口销）</text>
   <text x="1288" y="570" class="s">禁止用普通螺栓替代销轴或单侧悬臂固定</text>
 </svg>

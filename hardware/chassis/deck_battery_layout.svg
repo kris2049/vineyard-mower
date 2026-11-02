@@ -23,8 +23,8 @@
     </style>
   </defs>
   <rect class="bg" width="1600" height="1000"/>
-  <text x="40" y="40" class="title">Vineyard Mower v0.5 — 中置刀条刀盘 / 后置低电池 / 重心</text>
-  <text x="40" y="64" class="sub">车架800×380 · 轴距600 · 轮距440 · 刀盘包络320×340×90（机器正下方）· 电池中心X=-270</text>
+  <text x="40" y="40" class="title">Vineyard Mower v0.6 — 圆形中置刀盘 / 后置低电池 / 双RTK航向</text>
+  <text x="40" y="64" class="sub">车架800×380 · 轴距600 · 轮距440 · 圆形刀盘 Ø340×90（机器正下方）· 电池中心X=-270 · RTK基线700</text>
 
   <!-- TOP VIEW -->
   <rect class="panel" x="40" y="95" width="1520" height="450" rx="8"/>
@@ -43,11 +43,15 @@
   <text x="530" y="325" text-anchor="middle" class="s">电池全包围+双钢带</text>
   <text x="530" y="345" text-anchor="middle" class="s">+独立防脱钢索</text>
   <!-- mid deck -->
-  <rect class="deck" x="640" y="160" width="320" height="340" rx="8"/>
+  <circle class="deck" cx="800" cy="330" r="170"/>
   <circle class="blade" cx="800" cy="330" r="150" fill-opacity=".18"/>
   <line x1="650" y1="330" x2="950" y2="330" stroke="#f85149" stroke-width="10"/>
-  <text x="800" y="240" text-anchor="middle" class="s" style="fill:#d29922">中置刀条刀盘 320×340×90</text>
+  <text x="800" y="240" text-anchor="middle" class="s" style="fill:#d29922">圆形刀盘 Ø340×90</text>
   <text x="800" y="262" text-anchor="middle" class="s" style="fill:#d29922">刀条300 + 两端甩刀</text>
+  <circle cx="450" cy="330" r="26" fill="#1d3f6e" stroke="#58a6ff" stroke-width="2"/>
+  <circle cx="1150" cy="330" r="26" fill="#1d3f6e" stroke="#58a6ff" stroke-width="2"/>
+  <text x="450" y="290" text-anchor="middle" class="s">RTK后</text>
+  <text x="1150" y="290" text-anchor="middle" class="s">RTK前</text>
   <!-- CG -->
   <circle class="cg" cx="730" cy="330" r="12"/>
   <line x1="700" y1="330" x2="760" y2="330" stroke="#00d4ff" stroke-width="2"/>
@@ -74,9 +78,15 @@
   <circle class="wheel" cx="500" cy="857.5" r="62.5"/>
   <circle class="wheel" cx="1100" cy="857.5" r="62.5"/>
   <!-- deck -->
-  <rect class="deck" x="640" y="795" width="320" height="90" rx="6"/>
+  <rect class="deck" x="640" y="795" width="320" height="90" rx="34"/>
   <line x1="650" y1="865" x2="950" y2="865" stroke="#f85149" stroke-width="8"/>
   <text x="800" y="835" text-anchor="middle" class="s" style="fill:#d29922">刀盘 Z35–125 · 割茬30–80</text>
+  <line x1="450" y1="450" x2="450" y2="605" stroke="#8b949e" stroke-width="5"/>
+  <line x1="1150" y1="450" x2="1150" y2="605" stroke="#8b949e" stroke-width="5"/>
+  <rect x="420" y="409" width="60" height="40" rx="6" fill="#1d3f6e" stroke="#58a6ff"/>
+  <rect x="1120" y="409" width="60" height="40" rx="6" fill="#1d3f6e" stroke="#58a6ff"/>
+  <text x="450" y="395" text-anchor="middle" class="s">RTK后</text>
+  <text x="1150" y="395" text-anchor="middle" class="s">RTK前</text>
   <!-- battery -->
   <rect class="battery" x="440" y="726" width="180" height="89" rx="5"/>
   <text x="530" y="770" text-anchor="middle" class="s">电池 Z105–194</text>
@@ -91,6 +101,8 @@
   <!-- dims -->
   <line class="dimline" x1="1230" y1="745" x2="1230" y2="920"/>
   <text x="1245" y="835" class="d">离地135</text>
+  <line class="dimline" x1="1270" y1="409" x2="1270" y2="920"/>
+  <text x="1285" y="680" class="d">天线顶≈441</text>
   <line class="dimline" x1="400" y1="960" x2="1200" y2="960"/>
   <text x="800" y="978" text-anchor="middle" class="d">车架800 · 前后保险杠总长840</text>
   <!-- notes -->
