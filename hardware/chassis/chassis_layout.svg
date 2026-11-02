@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="940" viewBox="0 0 1600 940">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#cfd8e3"/>
+    </marker>
+    <style>
+      .bg{fill:#0d1117}
+      .title{fill:#e6edf3;font:700 22px "PingFang SC","Microsoft YaHei",sans-serif}
+      .sub{fill:#8b949e;font:13px "PingFang SC","Microsoft YaHei",sans-serif}
+      .label{fill:#cfd8e3;font:13px "PingFang SC","Microsoft YaHei",sans-serif}
+      .small{fill:#8b949e;font:11px "PingFang SC","Microsoft YaHei",sans-serif}
+      .dim{fill:#cfd8e3;font:12px "PingFang SC","Microsoft YaHei",sans-serif}
+      .profile{fill:#66738c;stroke:#aebbd0;stroke-width:1}
+      .deck{fill:none;stroke:#3fb950;stroke-width:1.5;stroke-dasharray:6 4}
+      .wheel{fill:#262b36;stroke:#9aa4b8;stroke-width:2}
+      .motor{fill:#8b3a3a;stroke:#e06c75;stroke-width:1.5}
+      .battery{fill:#1f5b35;stroke:#3fb950;stroke-width:1.5}
+      .elec{fill:#1d3f6e;stroke:#58a6ff;stroke-width:1.5}
+      .imu{fill:#6b4f13;stroke:#d29922;stroke-width:1.5}
+      .dimline{stroke:#cfd8e3;stroke-width:1;marker-start:url(#arrow);marker-end:url(#arrow)}
+      .centerline{stroke:#3d4468;stroke-width:1;stroke-dasharray:8 6}
+      .ground{stroke:#8b949e;stroke-width:1.5;stroke-dasharray:3 4}
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1600" height="940"/>
+  <text x="40" y="42" class="title">Vineyard Mower 底盘 v0.1 — 4WD 滑移转向 / 欧标铝型材</text>
+  <text x="40" y="66" class="sub">俯视图（左） · 侧视图（右） · 单位 mm · 轮径 Ø125 / 轴距 500 / 轮距 440 / 4040 主框架 + 2020 电控平台</text>
+
+  <!-- ================= TOP VIEW ================= -->
+  <text x="210" y="116" class="label">俯视图（前 ↑）</text>
+
+  <!-- wheels -->
+  <rect class="wheel" x="160" y="187.5" width="40" height="125" rx="8"/>
+  <rect class="wheel" x="600" y="187.5" width="40" height="125" rx="8"/>
+  <rect class="wheel" x="160" y="687.5" width="40" height="125" rx="8"/>
+  <rect class="wheel" x="600" y="687.5" width="40" height="125" rx="8"/>
+
+  <!-- 4040 side rails -->
+  <rect class="profile" x="210" y="120" width="40" height="700"/>
+  <rect class="profile" x="550" y="120" width="40" height="700"/>
+  <!-- end rails -->
+  <rect class="profile" x="250" y="120" width="300" height="40"/>
+  <rect class="profile" x="250" y="780" width="300" height="40"/>
+  <!-- axle cross members at y=250 / 750 -->
+  <rect class="profile" x="250" y="230" width="300" height="40"/>
+  <rect class="profile" x="250" y="730" width="300" height="40"/>
+  <!-- battery support cross member -->
+  <rect class="profile" x="250" y="430" width="300" height="40"/>
+
+  <!-- motor bodies (under rail, inboard) -->
+  <rect class="motor" x="212" y="231" width="36" height="38" rx="4"/>
+  <rect class="motor" x="552" y="231" width="36" height="38" rx="4"/>
+  <rect class="motor" x="212" y="731" width="36" height="38" rx="4"/>
+  <rect class="motor" x="552" y="731" width="36" height="38" rx="4"/>
+
+  <!-- 2020 deck outline -->
+  <rect class="deck" x="250" y="160" width="300" height="620"/>
+  <!-- battery -->
+  <rect class="battery" x="280" y="370" width="240" height="160" rx="6"/>
+  <text x="400" y="447" text-anchor="middle" class="small">电池 240×160</text>
+  <text x="400" y="465" text-anchor="middle" class="small">低重心 / 居中</text>
+  <!-- electronics box -->
+  <rect class="elec" x="300" y="185" width="200" height="120" rx="6"/>
+  <text x="400" y="238" text-anchor="middle" class="small">电控盒</text>
+  <text x="400" y="256" text-anchor="middle" class="small">ESP32 + 驱动</text>
+  <!-- IMU -->
+  <rect class="imu" x="382" y="492" width="36" height="36" rx="3"/>
+  <text x="440" y="515" class="small">IMU（中心/轴对齐）</text>
+
+  <!-- centerlines -->
+  <line class="centerline" x1="400" y1="90" x2="400" y2="850"/>
+  <line class="centerline" x1="120" y1="470" x2="680" y2="470"/>
+
+  <!-- dimensions: frame width -->
+  <line class="dimline" x1="210" y1="100" x2="590" y2="100"/>
+  <text x="400" y="94" text-anchor="middle" class="dim">外框宽 380</text>
+  <!-- dimensions: overall width -->
+  <line class="dimline" x1="160" y1="860" x2="640" y2="860"/>
+  <text x="400" y="880" text-anchor="middle" class="dim">整车宽 480 / 轮距 440</text>
+  <!-- dimensions: wheelbase -->
+  <line class="dimline" x1="130" y1="250" x2="130" y2="750"/>
+  <text x="112" y="500" text-anchor="middle" class="dim" transform="rotate(-90 112 500)">轴距 500</text>
+  <!-- dimensions: overall length -->
+  <line class="dimline" x1="700" y1="120" x2="700" y2="820"/>
+  <text x="718" y="470" text-anchor="middle" class="dim" transform="rotate(90 718 470)">主框长 700</text>
+
+  <text x="120" y="905" class="small">4040：700×2 + 300×5 ｜ 2020 平台：620×2 + 260×2 + 立柱 70×4 ｜ 轮心距车体侧梁外表面 10 mm 间隙</text>
+
+  <!-- ================= SIDE VIEW ================= -->
+  <text x="790" y="116" class="label">侧视图（前 ←）</text>
+
+  <!-- ground -->
+  <line class="ground" x1="720" y1="820" x2="1480" y2="820"/>
+  <text x="1485" y="824" class="small">地面</text>
+
+  <!-- wheels Ø125, axle height 62.5 -->
+  <circle class="wheel" cx="800" cy="757.5" r="62.5"/>
+  <circle class="wheel" cx="1300" cy="757.5" r="62.5"/>
+  <circle cx="800" cy="757.5" r="4" fill="#cfd8e3"/>
+  <circle cx="1300" cy="757.5" r="4" fill="#cfd8e3"/>
+
+  <!-- 4040 rail: h 90..130 => y 690..730 -->
+  <rect class="profile" x="700" y="690" width="700" height="40"/>
+  <!-- motors 37 dia under rail -->
+  <circle class="motor" cx="800" cy="757.5" r="18.5"/>
+  <circle class="motor" cx="1300" cy="757.5" r="18.5"/>
+  <text x="800" y="762" text-anchor="middle" class="small">M</text>
+  <text x="1300" y="762" text-anchor="middle" class="small">M</text>
+
+  <!-- 2020 posts + deck -->
+  <rect class="profile" x="760" y="620" width="20" height="70"/>
+  <rect class="profile" x="1320" y="620" width="20" height="70"/>
+  <rect class="profile" x="740" y="600" width="620" height="20"/>
+  <text x="1050" y="614" text-anchor="middle" class="small">2020 电控平台</text>
+
+  <!-- electronics box -->
+  <rect class="elec" x="900" y="520" width="200" height="80" rx="6"/>
+  <text x="1000" y="566" text-anchor="middle" class="small">电控盒（ESP32/驱动）</text>
+  <!-- battery between rails -->
+  <rect class="battery" x="980" y="690" width="240" height="70" rx="4"/>
+  <text x="1100" y="731" text-anchor="middle" class="small">电池（低位）</text>
+  <!-- IMU on deck -->
+  <rect class="imu" x="1250" y="580" width="30" height="20" rx="2"/>
+  <text x="1240" y="575" text-anchor="end" class="small">IMU</text>
+  <!-- e-stop -->
+  <rect x="1400" y="568" width="26" height="32" rx="4" fill="#a83232" stroke="#f85149"/>
+  <text x="1413" y="558" text-anchor="middle" class="small">急停</text>
+
+  <!-- dimension: wheel diameter -->
+  <line class="dimline" x1="730" y1="757.5" x2="730" y2="695"/>
+  <text x="718" y="730" text-anchor="end" class="dim">Ø125</text>
+  <!-- dimension: ground clearance -->
+  <line class="dimline" x1="1430" y1="730" x2="1430" y2="820"/>
+  <text x="1442" y="778" class="dim">离地 90</text>
+  <!-- dimension: deck height -->
+  <line class="dimline" x1="900" y1="620" x2="900" y2="820"/>
+  <text x="888" y="720" text-anchor="end" class="dim">平台高 200</text>
+  <!-- dimensions: wheelbase -->
+  <line class="dimline" x1="800" y1="880" x2="1300" y2="880"/>
+  <text x="1050" y="900" text-anchor="middle" class="dim">轴距 500</text>
+
+  <!-- legend -->
+  <rect x="40" y="760" width="18" height="18" class="profile"/>
+  <text x="66" y="774" class="small">4040 型材</text>
+  <rect x="40" y="786" width="18" height="18" class="deck"/>
+  <text x="66" y="800" class="small">2020 平台轮廓</text>
+  <rect x="40" y="812" width="18" height="18" class="motor"/>
+  <text x="66" y="826" class="small">电机</text>
+  <rect x="160" y="760" width="18" height="18" class="battery"/>
+  <text x="186" y="774" class="small">电池</text>
+  <rect x="160" y="786" width="18" height="18" class="elec"/>
+  <text x="186" y="800" class="small">电控</text>
+  <rect x="160" y="812" width="18" height="18" class="imu"/>
+  <text x="186" y="826" class="small">IMU</text>
+</svg>

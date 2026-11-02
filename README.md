@@ -14,9 +14,24 @@ tools/      PC 侧工具
   capture_ota_boot.py   串口抓 OTA 启动/崩溃日志
   vineyard_controller.py 键盘无线遥控 (curses + HTTP, macOS/Linux)
 hardware/   硬件照片
+  chassis/      新底盘设计: DESIGN.md / chassis_layout.svg / BOM.csv
 docs/       文档: HANDOVER / PROGRESS / pinout
 CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 ```
+
+## 新底盘开发 (2026-11 起)
+
+旧车停止原型迭代，转入新底盘设计：欧标铝型材 4WD 滑移转向。
+
+- 设计说明: [hardware/chassis/DESIGN.md](hardware/chassis/DESIGN.md)
+- 布局图: [hardware/chassis/chassis_layout.svg](hardware/chassis/chassis_layout.svg)
+- 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
+- 参数核算: `python3 tools/chassis_calc.py --motor-rpm 100 --torque-kgfcm 5 --mass 12`
+
+![底盘布局](hardware/chassis/chassis_layout.png)
+
+v0.1 基线：轮径 125 mm、轴距 500 mm、轮距 440 mm、4040 主框 380×700 mm、
+2020 电控平台。电机实物尺寸确认后冻结切割清单。
 
 ## 快速上手
 
