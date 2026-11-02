@@ -24,7 +24,7 @@
   </defs>
 
   <rect class="bg" x="0" y="0" width="1600" height="940"/>
-  <text x="40" y="42" class="title">Vineyard Mower 底盘 v0.1 — 4WD 滑移转向 / 欧标铝型材</text>
+  <text x="40" y="42" class="title">Vineyard Mower 底盘 v0.2 — 4WD 滑移转向 / 欧标铝型材 / 被动悬挂</text>
   <text x="40" y="66" class="sub">俯视图（左） · 侧视图（右） · 单位 mm · 轮径 Ø125 / 轴距 500 / 轮距 440 / 4040 主框架 + 2020 电控平台</text>
 
   <!-- ================= TOP VIEW ================= -->
@@ -85,7 +85,7 @@
   <line class="dimline" x1="700" y1="120" x2="700" y2="820"/>
   <text x="718" y="470" text-anchor="middle" class="dim" transform="rotate(90 718 470)">主框长 700</text>
 
-  <text x="120" y="905" class="small">4040：700×2 + 300×5 ｜ 2020 平台：620×2 + 260×2 + 立柱 70×4 ｜ 轮心距车体侧梁外表面 10 mm 间隙</text>
+  <text x="120" y="905" class="small">4040：700×2 + 300×5 ｜ 2020 平台：620×2 + 260×2 + 立柱 50×4 ｜ 悬挂方案见 suspension_layout.svg</text>
 
   <!-- ================= SIDE VIEW ================= -->
   <text x="790" y="116" class="label">侧视图（前 ←）</text>
@@ -100,8 +100,8 @@
   <circle cx="800" cy="757.5" r="4" fill="#cfd8e3"/>
   <circle cx="1300" cy="757.5" r="4" fill="#cfd8e3"/>
 
-  <!-- 4040 rail: h 90..130 => y 690..730 -->
-  <rect class="profile" x="700" y="690" width="700" height="40"/>
+  <!-- 4040 rail: h 135..175 => y 645..685 -->
+  <rect class="profile" x="700" y="645" width="700" height="40"/>
   <!-- motors 37 dia under rail -->
   <circle class="motor" cx="800" cy="757.5" r="18.5"/>
   <circle class="motor" cx="1300" cy="757.5" r="18.5"/>
@@ -109,33 +109,33 @@
   <text x="1300" y="762" text-anchor="middle" class="small">M</text>
 
   <!-- 2020 posts + deck -->
-  <rect class="profile" x="760" y="620" width="20" height="70"/>
-  <rect class="profile" x="1320" y="620" width="20" height="70"/>
-  <rect class="profile" x="740" y="600" width="620" height="20"/>
-  <text x="1050" y="614" text-anchor="middle" class="small">2020 电控平台</text>
+  <rect class="profile" x="760" y="595" width="20" height="50"/>
+  <rect class="profile" x="1320" y="595" width="20" height="50"/>
+  <rect class="profile" x="740" y="575" width="620" height="20"/>
+  <text x="1050" y="589" text-anchor="middle" class="small">2020 电控平台</text>
 
   <!-- electronics box -->
-  <rect class="elec" x="900" y="520" width="200" height="80" rx="6"/>
-  <text x="1000" y="566" text-anchor="middle" class="small">电控盒（ESP32/驱动）</text>
+  <rect class="elec" x="900" y="495" width="200" height="80" rx="6"/>
+  <text x="1000" y="541" text-anchor="middle" class="small">电控盒（ESP32/驱动）</text>
   <!-- battery between rails -->
   <rect class="battery" x="980" y="690" width="240" height="70" rx="4"/>
   <text x="1100" y="731" text-anchor="middle" class="small">电池（低位）</text>
   <!-- IMU on deck -->
-  <rect class="imu" x="1250" y="580" width="30" height="20" rx="2"/>
-  <text x="1240" y="575" text-anchor="end" class="small">IMU</text>
+  <rect class="imu" x="1250" y="555" width="30" height="20" rx="2"/>
+  <text x="1240" y="550" text-anchor="end" class="small">IMU</text>
   <!-- e-stop -->
-  <rect x="1400" y="568" width="26" height="32" rx="4" fill="#a83232" stroke="#f85149"/>
-  <text x="1413" y="558" text-anchor="middle" class="small">急停</text>
+  <rect x="1400" y="543" width="26" height="32" rx="4" fill="#a83232" stroke="#f85149"/>
+  <text x="1413" y="533" text-anchor="middle" class="small">急停</text>
 
   <!-- dimension: wheel diameter -->
   <line class="dimline" x1="730" y1="757.5" x2="730" y2="695"/>
   <text x="718" y="730" text-anchor="end" class="dim">Ø125</text>
   <!-- dimension: ground clearance -->
-  <line class="dimline" x1="1430" y1="730" x2="1430" y2="820"/>
-  <text x="1442" y="778" class="dim">离地 90</text>
+  <line class="dimline" x1="1430" y1="685" x2="1430" y2="820"/>
+  <text x="1442" y="755" class="dim">离地 135</text>
   <!-- dimension: deck height -->
-  <line class="dimline" x1="900" y1="620" x2="900" y2="820"/>
-  <text x="888" y="720" text-anchor="end" class="dim">平台高 200</text>
+  <line class="dimline" x1="900" y1="575" x2="900" y2="820"/>
+  <text x="888" y="700" text-anchor="end" class="dim">平台高 245</text>
   <!-- dimensions: wheelbase -->
   <line class="dimline" x1="800" y1="880" x2="1300" y2="880"/>
   <text x="1050" y="900" text-anchor="middle" class="dim">轴距 500</text>

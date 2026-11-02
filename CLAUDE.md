@@ -75,10 +75,15 @@ idf.py -p /dev/cu.usbserial-XXX monitor
 
 ```
 firmware/   ESP-IDF 工程 (原 vineyard_fw): main/ + partitions.csv + sdkconfig.defaults
-tools/      PC 侧工具: ota_flash.sh / capture_ota_boot.py / vineyard_controller.py
-hardware/   硬件照片 (ESP32/MPU-6050/TB6612)
+tools/      PC 侧工具: ota_flash.sh / capture_ota_boot.py / vineyard_controller.py / chassis_calc.py
+hardware/   硬件照片 + chassis/ 新底盘设计 (DESIGN.md / BOM.csv / 布局与悬挂 SVG)
 docs/       HANDOVER.md / PROGRESS.md / pinout.md
 ```
+
+> 2026-11 起进入新底盘开发阶段 (旧车停止原型迭代):
+> 4×24V 100W 行走电机 (80rpm/12.88N·m), 欧标 4040+2020 型材,
+> 前轴整体摇摆梁 + 中央弹簧阻尼, 后轴固定三点支撑, PPS 电机筒。
+> 详细设计见 hardware/chassis/DESIGN.md。
 
 ## 固件结构 (firmware/main/)
 

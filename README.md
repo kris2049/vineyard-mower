@@ -25,13 +25,17 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 
 - 设计说明: [hardware/chassis/DESIGN.md](hardware/chassis/DESIGN.md)
 - 布局图: [hardware/chassis/chassis_layout.svg](hardware/chassis/chassis_layout.svg)
+- 悬挂方案: [hardware/chassis/suspension_layout.svg](hardware/chassis/suspension_layout.svg)
 - 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
-- 参数核算: `python3 tools/chassis_calc.py --motor-rpm 100 --torque-kgfcm 5 --mass 12`
+- 参数核算: `python3 tools/chassis_calc.py --motor-rpm 80 --torque-nm 12.88 --mass 30`
 
 ![底盘布局](hardware/chassis/chassis_layout.png)
 
-v0.1 基线：轮径 125 mm、轴距 500 mm、轮距 440 mm、4040 主框 380×700 mm、
-2020 电控平台。电机实物尺寸确认后冻结切割清单。
+![前轴被动悬挂](hardware/chassis/suspension_layout.png)
+
+v0.2 基线：24V 100W / 1:50 / 80rpm / 12.88 N·m 四电机，轮径 125 mm（0.52 m/s）、
+轴距 500 mm、轮距 440 mm、4040 主框 380×700 mm、2020 电控平台；
+前轴采用整体摇摆梁（左右摇）+ 中央弹簧阻尼，后轴第一版固定（三点支撑）。
 
 ## 快速上手
 
