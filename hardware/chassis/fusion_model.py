@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Vineyard chassis v0.6 - Fusion 360 API model generator.
+Vineyard chassis v0.7 - Fusion 360 API model generator.
 
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
 Includes real 4040/2020 T-slot profiles, corner brackets, fasteners,
 electronics tray/standoffs, a fully enclosed battery cradle with secondary
-tethers, a circular mid-mounted mower deck, fully modeled euro-profile
-joint hardware, detailed clevis pins, and dual RTK heading antennas.
+tethers, a circular mid-mounted mower deck, tapped-end + bracket joint hardware,
+UCP204 pivots, detailed clevis pins, and low-profile dual RTK antennas.
 Coordinate system: X = forward, Y = left, Z = up. Units in this script are mm.
 Fusion API geometry values are cm, so every dimension is converted by MM.
 """
@@ -242,6 +242,7 @@ def build():
     for x, nm in ((-300, "轴位横梁_后"), (300, "轴位横梁_前")):
         p4040(frame, nm, (x, -150, rail_z), (x, 150, rail_z))
     p4040(frame, "电池托梁", (-250, -150, rail_z), (-250, 150, rail_z))
+    p4040(frame, "前悬臂支点横梁", (180, -150, rail_z), (180, 150, rail_z))
 
     # ---- 2020 electronics deck ----
     deck = new_component("02_Deck_2020")
@@ -269,43 +270,27 @@ def build():
 
     # ---- visible connection brackets and fasteners ----
     cons = new_component("10_Connectors")
-    def joint4040(tag, ix, iy, z, sx, sy):
-        box(cons, tag + "_X", 60, 8, 5, sx * (ix - 30), sy * (iy - 4), z)
-        box(cons, tag + "_Y", 8, 60, 5, sx * (ix - 4), sy * (iy - 30), z)
-        cyl(cons, tag + "_M6a", (sx * (ix - 30), sy * (iy - 4), z + 2.5),
-            (sx * (ix - 30), sy * (iy - 4), z + 6.5), 10)
-        cyl(cons, tag + "_M6b", (sx * (ix - 4), sy * (iy - 30), z + 2.5),
-            (sx * (ix - 4), sy * (iy - 30), z + 6.5), 10)
-
-    def joint2020(tag, ix, iy, z, sx, sy):
-        box(cons, tag + "_X", 30, 6, 3, sx * (ix - 15), sy * (iy - 3), z)
-        box(cons, tag + "_Y", 6, 30, 3, sx * (ix - 3), sy * (iy - 15), z)
-        cyl(cons, tag + "_M5a", (sx * (ix - 15), sy * (iy - 3), z + 1.5),
-            (sx * (ix - 15), sy * (iy - 3), z + 4.5), 8)
-        cyl(cons, tag + "_M5b", (sx * (ix - 3), sy * (iy - 15), z + 1.5),
-            (sx * (ix - 3), sy * (iy - 15), z + 4.5), 8)
-
-    # 4040 joints: end rails / axle beams / battery beam, both sides
-    for sx in (-1, 1):
+    # Tapped-end connections: cross members threaded M8/M6, through-bolted from
+    # the side-rail slot. No corner brackets needed at these end joints.
+    for x in (-380, -300, -250, 300, 380):
         for sy in (-1, 1):
-            joint4040("端角", 360, 150, rail_z, sx, sy)
-            joint4040("轴位", 280, 150, rail_z, sx, sy)
-    for sy in (-1, 1):
-        for ix in (230, 270):
-            joint4040("电池梁", ix, 150, rail_z, -1, sy)
-    # 2020 joints: deck platform corners + posts + deck/battery support bars
-    for sx in (-1, 1):
+            cyl(cons, "M8端攻丝螺栓", (x, sy * 184, rail_z),
+                (x, sy * 190, rail_z), 12)
+    for x in (-300, 300):
         for sy in (-1, 1):
-            joint2020("平台角", 290, 130, deck_z, sx, sy)
+            cyl(cons, "M6端攻丝螺栓", (x, sy * 146, deck_z),
+                (x, sy * 150, deck_z), 9)
+    # Posts: tap M6 at post ends and through-bolt into rails/deck rails
     for x in (-310, 310):
         for y in (-140, 140):
-            box(cons, "立柱上角件", 20, 6, 3, x, y, 200)
-            box(cons, "立柱下角件", 20, 6, 3, x, y, 177.5)
-            cyl(cons, "立柱M5", (x, y, 201.5), (x, y, 204.5), 8)
+            cyl(cons, "立柱M6上端", (x, y, 220), (x, y, 225), 9)
+            cyl(cons, "立柱M6下端", (x, y, 170), (x, y, 175), 9)
+    # Battery support bars -> posts: small brackets (slot-to-slot, no tapping)
     for x in (-350, -190):
         for sy in (-1, 1):
-            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 200)
-            cyl(cons, "电池横撑M6", (x, sy * 154, 201.5), (x, sy * 154, 205.5), 10)
+            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 190)
+            cyl(cons, "电池横撑M6", (x, sy * 154, 191.5), (x, sy * 154, 195.5), 10)
+    # Deck support bars -> side rails: small brackets (mid-span connection)
     for x in (-140, 140):
         for sy in (-1, 1):
             box(cons, "刀盘横梁角件", 30, 6, 4, x, sy * 154, 130)
@@ -352,13 +337,17 @@ def build():
     cyl(susp, "中央纵向枢轴", (260, 0, axle_z), (340, 0, axle_z), 20)
     box(susp, "枢轴座_L", 20, 30, 30, 260, 0, axle_z)
     box(susp, "枢轴座_R", 20, 30, 30, 340, 0, axle_z)
+    # standard pillow block bearing units on the walking beam
+    for x in (260, 340):
+        box(susp, "UCP204底座", 36, 44, 12, x, 0, 56)
+        cyl(susp, "UCP204轴承座", (x - 14, 0, axle_z), (x + 14, 0, axle_z), 50)
     # chassis-side clevis for the central swing arm
     box(susp, "摇臂车架耳板_L", 30, 5, 40, 180, -20, 175)
     box(susp, "摇臂车架耳板_R", 30, 5, 40, 180, 20, 175)
     cyl(susp, "摇臂车架销", (180, -27, 175), (180, 27, 175), 12)
     pin_kit("摇臂车架", 180, 175, 27, 12)
     box(susp, "摇臂加强板", 80, 80, 5, 180, 0, 177.5)
-    cyl(susp, "中央摇臂", (180, 0, 175), (300, 0, axle_z), 20)
+    p4040(susp, "中央摇臂_4040", (180, 0, 170), (300, 0, 67.5))
     # beam-side clevis
     box(susp, "摇臂横梁耳板_L", 40, 5, 40, 300, -20, axle_z)
     box(susp, "摇臂横梁耳板_R", 40, 5, 40, 300, 20, axle_z)
@@ -447,7 +436,7 @@ def build():
     # anti-scalp rollers
     for x in (-140, 140):
         for y in (-140, 140):
-            cyl(mower, "防蹭滚轮", (x - 25, y, 40), (x + 25, y, 40), 40)
+            cyl(mower, "防蹭滚轮", (x, y - 25, 40), (x, y + 25, 40), 40)
     box(mower, "前保险杠", 20, 320, 40, 410, 0, 140)
     box(mower, "后保险杠", 20, 320, 40, -410, 0, 140)
 
@@ -455,10 +444,10 @@ def build():
     rtk = new_component("13_RTK_Antennas")
     for x, tag in ((-350, "后"), (350, "前")):
         p2020(rtk, "RTK天线横梁%s" % tag, (x, -150, 235), (x, 150, 235))
-        cyl(rtk, "RTK天线桅杆%s" % tag, (x, 0, 245), (x, 0, 400), 12)
-        box(rtk, "天线桅杆座%s" % tag, 80, 20, 8, x, 0, 248)
-        cyl(rtk, "天线地网%s" % tag, (x, 0, 398.5), (x, 0, 401.5), 120)
-        cyl(rtk, "RTK天线%s" % tag, (x, 0, 401.5), (x, 0, 441.5), 60)
+        box(rtk, "天线底座%s" % tag, 40, 40, 8, x, 0, 249)
+        cyl(rtk, "扼流圈地网%s" % tag, (x, 0, 246), (x, 0, 264), 140)
+        cyl(rtk, "RTK天线%s" % tag, (x, 0, 264), (x, 0, 299), 60)
+        cyl(rtk, "天线馈线%s" % tag, (x, 20, 246), (x, 20, 280), 4)
 
     # ---- estimated center of gravity marker ----
     cg = new_component("12_CG_Marker")
