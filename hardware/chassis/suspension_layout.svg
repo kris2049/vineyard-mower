@@ -1,133 +1,153 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
   <defs>
-    <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-      <path d="M0,0 L7,3 L0,6 z" fill="#cfd8e3"/>
+    <marker id="arrow2" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 z" fill="#cfd8e3"/>
     </marker>
     <style>
       .bg{fill:#0d1117}
-      .title{fill:#e6edf3;font:700 21px "PingFang SC","Microsoft YaHei",sans-serif}
+      .panel{fill:#10151f;stroke:#30363d;stroke-width:1}
+      .title{fill:#e6edf3;font:700 22px "PingFang SC","Microsoft YaHei",sans-serif}
       .sub{fill:#8b949e;font:13px "PingFang SC","Microsoft YaHei",sans-serif}
-      .label{fill:#cfd8e3;font:13px "PingFang SC","Microsoft YaHei",sans-serif}
-      .small{fill:#8b949e;font:11px "PingFang SC","Microsoft YaHei",sans-serif}
+      .h{fill:#e6edf3;font:600 15px "PingFang SC","Microsoft YaHei",sans-serif}
+      .small{fill:#8b949e;font:12px "PingFang SC","Microsoft YaHei",sans-serif}
       .dim{fill:#cfd8e3;font:12px "PingFang SC","Microsoft YaHei",sans-serif}
-      .frame{fill:#66738c;stroke:#aebbd0;stroke-width:1.5}
-      .beam{fill:#3b4558;stroke:#aebbd0;stroke-width:1.5}
+      .frame{fill:#5d6b85;stroke:#aebbd0;stroke-width:1.5}
+      .beam{fill:#46536b;stroke:#d7e2f0;stroke-width:1.5}
       .pod{fill:#4b3b57;stroke:#c792ea;stroke-width:1.5}
-      .wheel{fill:#262b36;stroke:#9aa4b8;stroke-width:2}
+      .wheel{fill:#252a35;stroke:#9aa4b8;stroke-width:2}
       .pivot{fill:#ffd166;stroke:#d29922;stroke-width:2}
       .arm{stroke:#58a6ff;stroke-width:5;fill:none;stroke-linecap:round}
       .shock{stroke:#3fb950;stroke-width:2.5;fill:none}
+      .torque{stroke:#f85149;stroke-width:3;fill:none}
       .cable{stroke:#f0c674;stroke-width:2;stroke-dasharray:7 5;fill:none}
-      .dimline{stroke:#cfd8e3;stroke-width:1;marker-start:url(#a2);marker-end:url(#a2)}
+      .dimline{stroke:#cfd8e3;stroke-width:1;marker-start:url(#arrow2);marker-end:url(#arrow2)}
       .center{stroke:#3d4468;stroke-width:1;stroke-dasharray:8 6}
-      .ground{stroke:#8b949e;stroke-width:1.5;stroke-dasharray:3 4}
-      .tilt{stroke:#c792ea;stroke-width:1.5;stroke-dasharray:6 4}
+      .terrain{stroke:#8b949e;stroke-width:1.5;stroke-dasharray:4 4}
+      .leader{stroke:#8b949e;stroke-width:1;fill:none}
     </style>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="1500" height="900"/>
-  <text x="40" y="40" class="title">前轴整体摇摆梁 + 中央竖向减震（被动悬挂）</text>
-  <text x="40" y="63" class="sub">前两轮一根刚性横梁：横梁绕纵向轴左右摇 ±5°；中央摇臂 + 线圈弹簧提供 ±20 mm 竖向行程；后轴第一版固定（三点支撑）</text>
+  <rect class="bg" x="0" y="0" width="1600" height="1000"/>
+  <text x="40" y="42" class="title">前轴整体摇摆梁 + 中央竖向减震 — 被动悬挂</text>
+  <text x="40" y="67" class="sub">前两轮同一根刚性横梁左右摇 ±5°·中央摇臂 + 线圈弹簧提供 ±20 mm 行程·后轴第一版固定（三点支撑）</text>
 
-  <!-- ============ FRONT VIEW ============ -->
-  <text x="70" y="100" class="label">前视（从车头看）</text>
-  <text x="70" y="122" class="small">示意：地形不平时横梁随地形左右摇，两轮保持贴地</text>
+  <!-- ================= FRONT VIEW ================= -->
+  <rect class="panel" x="50" y="110" width="710" height="820" rx="8"/>
+  <text x="70" y="136" class="h">前视（从车头看）</text>
+  <text x="70" y="158" class="small">地形不平时横梁随地形左右摇，两轮保持贴地</text>
 
-  <!-- chassis frame -->
-  <rect class="frame" x="290" y="560" width="220" height="40"/>
-  <text x="400" y="552" text-anchor="middle" class="small">4040 车架</text>
-
-  <!-- central vertical suspension -->
-  <circle class="pivot" cx="400" cy="600" r="8"/>
-  <line class="arm" x1="400" y1="600" x2="400" y2="690"/>
-  <!-- coil spring -->
-  <polyline class="shock" points="445,600 425,610 465,625 425,640 465,655 432,668"/>
-  <line class="shock" x1="445" y1="600" x2="445" y2="590"/>
-  <text x="490" y="640" class="small">弹簧阻尼</text>
-
-  <!-- beam (slightly tilted to show roll) -->
-  <g transform="rotate(-5 400 700)">
-    <rect class="beam" x="180" y="680" width="440" height="40" rx="4"/>
-    <!-- PPS pods -->
-    <rect class="pod" x="215" y="666" width="135" height="67" rx="30"/>
-    <rect class="pod" x="450" y="666" width="135" height="67" rx="30"/>
-    <text x="283" y="705" text-anchor="middle" class="small">PPS 筒</text>
-    <text x="518" y="705" text-anchor="middle" class="small">PPS 筒</text>
-    <!-- wheels -->
-    <circle class="wheel" cx="180" cy="697.5" r="62.5"/>
-    <circle class="wheel" cx="620" cy="697.5" r="62.5"/>
-    <circle cx="180" cy="697.5" r="5" fill="#cfd8e3"/>
-    <circle cx="620" cy="697.5" r="5" fill="#cfd8e3"/>
-  </g>
-
-  <!-- central longitudinal pivot -->
-  <circle class="pivot" cx="400" cy="700" r="10"/>
-  <text x="400" y="790" text-anchor="middle" class="small">中央纵向枢轴（横梁可左右摇）</text>
-
-  <!-- roll indicator dashed -->
-  <line class="tilt" x1="180" y1="716" x2="620" y2="680"/>
-  <text x="630" y="676" class="small">±5° 左右摇</text>
-
-  <!-- dimensions -->
-  <line class="dimline" x1="180" y1="840" x2="620" y2="840"/>
-  <text x="400" y="860" text-anchor="middle" class="dim">轮距 440</text>
-  <line class="dimline" x1="150" y1="635" x2="150" y2="760"/>
-  <text x="136" y="700" text-anchor="end" class="dim">Ø125</text>
-  <text x="700" y="700" class="small">PPS 外径 67</text>
-
-  <!-- ============ SIDE VIEW ============ -->
-  <text x="800" y="100" class="label">侧视（中央悬挂细节）</text>
-  <line class="ground" x1="760" y1="760" x2="1460" y2="760"/>
+  <!-- terrain line through wheel bottoms -->
+  <line class="terrain" x1="110" y1="784" x2="740" y2="729"/>
+  <text x="620" y="808" class="small">地形线（示意）</text>
 
   <!-- chassis -->
-  <rect class="frame" x="820" y="560" width="520" height="40"/>
-  <text x="1080" y="552" text-anchor="middle" class="small">4040 车架</text>
-  <!-- chassis pivot -->
-  <circle class="pivot" cx="860" cy="600" r="8"/>
-  <!-- trailing arm -->
-  <line class="arm" x1="860" y1="600" x2="1120" y2="680"/>
-  <text x="955" y="625" class="small">中央摇臂 150–200</text>
-  <!-- beam center -->
-  <circle class="pivot" cx="1120" cy="680" r="11"/>
-  <text x="1120" y="655" text-anchor="middle" class="small">横梁中心枢轴</text>
+  <rect class="frame" x="350" y="500" width="240" height="40"/>
+  <text x="470" y="492" text-anchor="middle" class="small">4040 车架</text>
 
-  <!-- shock between chassis and arm -->
-  <polyline class="shock" points="950,560 970,585 940,600 980,615 950,630 990,645 980,655"/>
-  <line class="shock" x1="950" y1="560" x2="950" y2="600"/>
-  <text x="1005" y="600" class="small">线圈避震</text>
+  <!-- central vertical suspension -->
+  <circle class="pivot" cx="470" cy="540" r="8"/>
+  <line class="arm" x1="470" y1="540" x2="470" y2="690"/>
+  <polyline class="shock" points="525,540 505,555 540,570 500,585 540,600 505,615 540,630 520,645"/>
+  <line class="shock" x1="525" y1="540" x2="525" y2="520"/>
+  <text x="560" y="585" class="small">线圈弹簧 + 阻尼</text>
+  <circle class="pivot" cx="470" cy="690" r="11"/>
 
-  <!-- torque link: takes drive reaction torque, not the spring -->
-  <line x1="1040" y1="600" x2="1120" y2="680" stroke="#f85149" stroke-width="3"/>
-  <circle cx="1040" cy="600" r="5" fill="#f85149"/>
-  <circle cx="1120" cy="680" r="5" fill="#f85149"/>
-  <text x="1065" y="620" class="small" style="fill:#f85149">M8 扭矩拉杆</text>
-
-  <!-- wheel and travel -->
-  <circle class="wheel" cx="1120" cy="697.5" r="62.5"/>
-  <circle cx="1120" cy="697.5" r="5" fill="#cfd8e3"/>
-  <circle cx="1120" cy="697.5" r="62.5" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="5 5" transform="translate(0,-20)"/>
-  <circle cx="1120" cy="697.5" r="62.5" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="5 5" transform="translate(0,20)"/>
-  <line class="dimline" x1="1235" y1="660" x2="1235" y2="700"/>
-  <text x="1248" y="684" class="dim">±20</text>
-  <text x="1120" y="790" text-anchor="middle" class="small">前轮 / 竖向跳动 ±20 mm</text>
+  <!-- tilted beam / pods / wheels -->
+  <g transform="rotate(-5 470 690)">
+    <rect class="beam" x="250" y="680" width="440" height="20" rx="3"/>
+    <rect class="pod" x="250" y="656.5" width="135" height="67" rx="30"/>
+    <rect class="pod" x="555" y="656.5" width="135" height="67" rx="30"/>
+    <rect class="pod" x="385" y="668" width="170" height="44" rx="10"/>
+    <circle class="wheel" cx="250" cy="690" r="62.5"/>
+    <circle class="wheel" cx="690" cy="690" r="62.5"/>
+    <circle cx="250" cy="690" r="5" fill="#cfd8e3"/>
+    <circle cx="690" cy="690" r="5" fill="#cfd8e3"/>
+  </g>
 
   <!-- cable route -->
-  <path class="cable" d="M1135,675 C1185,640 1200,620 1260,600"/>
-  <circle cx="1260" cy="600" r="6" fill="#f0c674"/>
-  <text x="1275" y="586" class="small">车架接线盒</text>
-  <text x="1180" y="665" class="small">线束服务弯</text>
+  <path class="cable" d="M330,690 L470,690 L470,540"/>
+  <text x="345" y="720" class="small">线束：PPS→横梁内槽→中央枢轴</text>
 
-  <!-- notes -->
-  <text x="800" y="825" class="small">PPS 刚性桥允许：它就是横梁防护罩；线从两筒→横梁内线槽→空心枢轴→车架接线盒</text>
-  <text x="800" y="846" class="small">后轴第一版固定（三点支撑）；若后轴也做摇摆梁，必须加 Ø10 防倾扭杆</text>
+  <!-- labels -->
+  <line class="leader" x1="210" y1="640" x2="270" y2="660"/>
+  <text x="150" y="630" class="small">PPS 电机筒 Ø67</text>
+  <line class="leader" x1="520" y1="740" x2="540" y2="700"/>
+  <text x="520" y="760" class="small">整体摇摆梁</text>
+  <text x="500" y="805" class="small">中央纵向枢轴（左右摇 ±5°）</text>
 
-  <!-- legend -->
-  <rect x="70" y="800" width="18" height="18" class="pod"/>
-  <text x="96" y="814" class="small">PPS 电机筒</text>
-  <rect x="70" y="826" width="18" height="18" class="beam"/>
-  <text x="96" y="840" class="small">整体摇摆横梁</text>
-  <line x1="210" y1="809" x2="248" y2="809" class="arm"/>
-  <text x="256" y="814" class="small">摇臂</text>
-  <line x1="210" y1="835" x2="248" y2="835" class="shock"/>
-  <text x="256" y="840" class="small">弹簧阻尼</text>
+  <!-- dimensions -->
+  <line class="dimline" x1="250" y1="870" x2="690" y2="870"/>
+  <text x="470" y="892" text-anchor="middle" class="dim">轮距 440（水平投影）</text>
+  <line class="dimline" x1="205" y1="628" x2="205" y2="752"/>
+  <text x="190" y="690" text-anchor="end" class="dim">Ø125</text>
+  <text x="700" y="640" class="small">PPS 外径 67</text>
+
+  <!-- ================= SIDE VIEW ================= -->
+  <rect class="panel" x="790" y="110" width="760" height="820" rx="8"/>
+  <text x="810" y="136" class="h">侧视（中央悬挂细节）</text>
+  <text x="810" y="158" class="small">中央枢轴装在摇臂端部；竖向行程 ±20 mm</text>
+
+  <!-- ground -->
+  <line class="terrain" x1="820" y1="850" x2="1520" y2="850"/>
+  <text x="1524" y="854" class="small">地面</text>
+
+  <!-- frame -->
+  <rect class="frame" x="850" y="700" width="650" height="40"/>
+  <text x="1175" y="692" text-anchor="middle" class="small">4040 车架</text>
+
+  <!-- front central suspension -->
+  <circle class="pivot" cx="1110" cy="740" r="8"/>
+  <line class="arm" x1="1110" y1="740" x2="980" y2="787.5"/>
+  <circle class="pivot" cx="980" cy="787.5" r="11"/>
+  <!-- coil-over -->
+  <polyline class="shock" points="1170,700 1150,720 1185,735 1145,750 1185,765 1140,780 1120,792"/>
+  <line class="shock" x1="1170" y1="700" x2="1170" y2="680"/>
+  <!-- torque link -->
+  <line class="torque" x1="1180" y1="740" x2="980" y2="787.5"/>
+  <circle cx="1180" cy="740" r="4" fill="#f85149"/>
+  <circle cx="980" cy="787.5" r="4" fill="#f85149"/>
+
+  <!-- wheels -->
+  <circle class="wheel" cx="980" cy="787.5" r="62.5"/>
+  <circle class="wheel" cx="1450" cy="787.5" r="62.5"/>
+  <circle cx="980" cy="787.5" r="5" fill="#cfd8e3"/>
+  <circle cx="1450" cy="787.5" r="5" fill="#cfd8e3"/>
+  <!-- pod envelopes -->
+  <circle cx="980" cy="787.5" r="33.5" fill="none" stroke="#c792ea" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <circle cx="1450" cy="787.5" r="33.5" fill="none" stroke="#c792ea" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <!-- rear fixed bracket -->
+  <line x1="1450" y1="740" x2="1450" y2="787.5" stroke="#f85149" stroke-width="5"/>
+  <rect x="1438" y="735" width="24" height="14" fill="#a83232" stroke="#f85149"/>
+
+  <!-- travel -->
+  <circle cx="980" cy="787.5" r="62.5" fill="none" stroke="#6e7681" stroke-width="1.2" stroke-dasharray="5 5" transform="translate(0,-20)"/>
+  <circle cx="980" cy="787.5" r="62.5" fill="none" stroke="#6e7681" stroke-width="1.2" stroke-dasharray="5 5" transform="translate(0,20)"/>
+  <line class="dimline" x1="1055" y1="745" x2="1055" y2="785"/>
+  <text x="1068" y="770" class="dim">±20</text>
+
+  <!-- cable -->
+  <path class="cable" d="M992,783 C1080,770 1130,750 1230,740"/>
+  <circle cx="1230" cy="740" r="6" fill="#f0c674"/>
+  <text x="1240" y="730" class="small">车架接线盒</text>
+
+  <!-- labels -->
+  <text x="1010" y="755" class="small">中央摇臂 150–200</text>
+  <text x="1190" y="725" class="small">线圈避震</text>
+  <text x="1100" y="700" class="small" style="fill:#f85149">M8 扭矩拉杆</text>
+  <text x="1470" y="760" class="small">后固定轴</text>
+  <text x="820" y="820" class="small">PPS 筒 Ø67（虚线）</text>
+
+  <!-- dimensions -->
+  <line class="dimline" x1="980" y1="910" x2="1450" y2="910"/>
+  <text x="1215" y="930" text-anchor="middle" class="dim">轴距 500</text>
+  <line class="dimline" x1="1510" y1="740" x2="1510" y2="850"/>
+  <text x="1522" y="800" class="dim">离地135</text>
+  <line class="dimline" x1="845" y1="680" x2="845" y2="787"/>
+  <text x="832" y="740" text-anchor="end" class="dim">Ø125</text>
+
+  <!-- bottom notes -->
+  <rect class="panel" x="50" y="945" width="1500" height="45" rx="6"/>
+  <text x="70" y="964" class="small">结构顺序：电机→Ø57 铝夹紧座+防转销→刚性横梁→中央枢轴承座→M8 扭矩拉杆→车架；弹簧只承重，不承担驱动反扭矩。</text>
+  <text x="70" y="982" class="small">PPS 桥只做外壳/线槽，内部必须有 6 mm 6061 铝梁或 4040 骨架；线束过枢轴处留 80–120 mm 服务弯。</text>
 </svg>
