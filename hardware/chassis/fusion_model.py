@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Vineyard chassis v0.2 - Fusion 360 API model generator.
+Vineyard chassis v0.3 - Fusion 360 API model generator.
 
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
+Includes real 4040/2020 T-slot profiles, corner brackets, fasteners,
+electronics tray/standoffs, and a supported battery cradle.
 Coordinate system: X = forward, Y = left, Z = up. Units in this script are mm.
 Fusion API geometry values are cm, so every dimension is converted by MM.
 """
@@ -107,6 +109,82 @@ def cyl(comp, name, p1, p2, dia, opacity=None):
     return body
 
 
+def slot_profile_points(size, throat_half, throat_depth, cavity_half, cavity_depth):
+    """Closed polygon for a square aluminium extrusion with 4 T-slots."""
+    h = size / 2.0
+    return [
+        # top edge, right -> left
+        (h, h), (throat_half, h), (throat_half, h - throat_depth),
+        (cavity_half, h - throat_depth), (cavity_half, h - cavity_depth),
+        (-cavity_half, h - cavity_depth), (-cavity_half, h - throat_depth),
+        (-throat_half, h - throat_depth), (-throat_half, h), (-h, h),
+        # left edge, top -> bottom
+        (-h, throat_half), (-h + throat_depth, throat_half),
+        (-h + throat_depth, cavity_half), (-h + cavity_depth, cavity_half),
+        (-h + cavity_depth, -cavity_half), (-h + throat_depth, -cavity_half),
+        (-h + throat_depth, -throat_half), (-h, -throat_half), (-h, -h),
+        # bottom edge, left -> right
+        (-throat_half, -h), (-throat_half, -h + throat_depth),
+        (-cavity_half, -h + throat_depth), (-cavity_half, -h + cavity_depth),
+        (cavity_half, -h + cavity_depth), (cavity_half, -h + throat_depth),
+        (throat_half, -h + throat_depth), (throat_half, -h), (h, -h),
+        # right edge, bottom -> top
+        (h, -throat_half), (h - throat_depth, -throat_half),
+        (h - throat_depth, -cavity_half), (h - cavity_depth, -cavity_half),
+        (h - cavity_depth, cavity_half), (h - throat_depth, cavity_half),
+        (h - throat_depth, throat_half), (h, throat_half),
+    ]
+
+
+def profile_body(comp, name, p1, p2, size, throat_half, throat_depth,
+                 cavity_half, cavity_depth):
+    """Extrude a T-slot profile between two mm-space points."""
+    a, b = P(*p1), P(*p2)
+    d = adsk.core.Vector3D.create(b.x - a.x, b.y - a.y, b.z - a.z)
+    length = d.length
+    if length < 1e-6:
+        raise ValueError("zero-length profile: " + name)
+    sk = comp.sketches.add(comp.xYConstructionPlane)
+    pts = slot_profile_points(size, throat_half, throat_depth,
+                              cavity_half, cavity_depth)
+    lines = sk.sketchCurves.sketchLines
+    for i, (x, y) in enumerate(pts):
+        nx, ny = pts[(i + 1) % len(pts)]
+        lines.addByTwoPoints(P(x, y, 0), P(nx, ny, 0))
+    if sk.profiles.count != 1:
+        raise RuntimeError("%s: expected 1 profile, got %d" % (name, sk.profiles.count))
+    ext = comp.features.extrudeFeatures.addSimple(
+        sk.profiles.item(0),
+        adsk.core.ValueInput.createByReal(length),
+        adsk.fusion.FeatureOperations.NewBodyFeatureOperation,
+    )
+    body = ext.bodies.item(0)
+    body.name = name
+    w = adsk.core.Vector3D.create(d.x, d.y, d.z)
+    w.normalize()
+    ref = V(1, 0, 0) if abs(w.x) < 0.9 else V(0, 1, 0)
+    dot = ref.x * w.x + ref.y * w.y + ref.z * w.z
+    u = adsk.core.Vector3D.create(ref.x - dot * w.x,
+                                  ref.y - dot * w.y,
+                                  ref.z - dot * w.z)
+    u.normalize()
+    v = w.crossProduct(u)
+    v.normalize()
+    m = adsk.core.Matrix3D.create()
+    m.setWithCoordinateSystem(a, u, v, w)
+    move_body(comp, body, m)
+    sk.isVisible = False
+    return body
+
+
+def p4040(comp, name, p1, p2):
+    return profile_body(comp, name, p1, p2, 40, 4, 6, 6, 12)
+
+
+def p2020(comp, name, p1, p2):
+    return profile_body(comp, name, p1, p2, 20, 3, 3, 3.5, 5)
+
+
 def add_params():
     values = [
         ("frame_length", "700 mm", "主框长"),
@@ -155,23 +233,63 @@ def build():
 
     # ---- 4040 frame ----
     frame = new_component("01_Frame_4040")
-    box(frame, "侧梁_L", frame_l, rail, rail, 0, -170, rail_z)
-    box(frame, "侧梁_R", frame_l, rail, rail, 0, 170, rail_z)
+    p4040(frame, "侧梁_L", (-350, -170, rail_z), (350, -170, rail_z))
+    p4040(frame, "侧梁_R", (-350, 170, rail_z), (350, 170, rail_z))
     for x, nm in ((-330, "端梁_后"), (330, "端梁_前")):
-        box(frame, nm, rail, 300, rail, x, 0, rail_z)
+        p4040(frame, nm, (x, -150, rail_z), (x, 150, rail_z))
     for x, nm in ((-250, "轴位横梁_后"), (250, "轴位横梁_前")):
-        box(frame, nm, rail, 300, rail, x, 0, rail_z)
-    box(frame, "电池托梁", rail, 300, rail, 0, 0, rail_z)
+        p4040(frame, nm, (x, -150, rail_z), (x, 150, rail_z))
+    p4040(frame, "电池托梁", (0, -150, rail_z), (0, 150, rail_z))
 
     # ---- 2020 electronics deck ----
     deck = new_component("02_Deck_2020")
-    box(deck, "平台纵梁_L", 620, 20, 20, 0, -140, deck_z)
-    box(deck, "平台纵梁_R", 620, 20, 20, 0, 140, deck_z)
-    box(deck, "平台横梁_后", 20, 260, 20, -300, 0, deck_z)
-    box(deck, "平台横梁_前", 20, 260, 20, 300, 0, deck_z)
+    p2020(deck, "平台纵梁_L", (-310, -140, deck_z), (310, -140, deck_z))
+    p2020(deck, "平台纵梁_R", (-310, 140, deck_z), (310, 140, deck_z))
+    p2020(deck, "平台横梁_后", (-300, -130, deck_z), (-300, 130, deck_z))
+    p2020(deck, "平台横梁_前", (300, -130, deck_z), (300, 130, deck_z))
     for x in (-310, 310):
         for y in (-140, 140):
-            box(deck, "立柱", 20, 20, 50, x, y, 200)
+            p2020(deck, "立柱", (x, y, 175), (x, y, 225))
+
+    # ---- trays, standoffs and battery cradle ----
+    mounts = new_component("09_Mounts")
+    box(mounts, "电控托盘_3mm", 580, 260, 3, 0, 0, 228.5)
+    for x in (-80, 80):
+        for y in (-80, 80):
+            cyl(mounts, "电控支柱", (x, y, 230), (x, y, 245), 10)
+    box(mounts, "电池托盘_3mm", 200, 280, 3, 0, 0, 58.5)
+    for x in (-80, 80):
+        p2020(mounts, "电池吊架横撑", (x, -150, 130), (x, 150, 130))
+        for y in (-120, 120):
+            box(mounts, "电池吊架", 12, 12, 60, x, y, 90)
+
+    # ---- visible connection brackets and fasteners ----
+    cons = new_component("10_Connectors")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(cons, "4040角件_X", 60, 8, 5, sx * 280, sy * 154, rail_z)
+            box(cons, "4040角件_Y", 8, 60, 5, sx * 314, sy * 120, rail_z)
+            for bx, by in ((sx * 280, sy * 154), (sx * 314, sy * 120)):
+                cyl(cons, "M6螺栓头", (bx, by, rail_z + 2.5),
+                    (bx, by, rail_z + 6.5), 10)
+    for x in (-250, 0, 250):
+        for sy in (-1, 1):
+            box(cons, "横梁连接件", 50, 8, 5, x, sy * 154, rail_z)
+            cyl(cons, "M6螺栓头", (x, sy * 154, rail_z + 2.5),
+                (x, sy * 154, rail_z + 6.5), 10)
+    for x in (-300, 300):
+        for y in (-140, 140):
+            box(cons, "2020角件_X", 30, 6, 3, x, y, deck_z)
+            box(cons, "2020角件_Y", 6, 30, 3, x, y, deck_z)
+            cyl(cons, "M5螺栓头", (x, y, deck_z + 1.5),
+                (x, y, deck_z + 4.5), 8)
+    for x in (-310, 310):
+        for y in (-140, 140):
+            box(cons, "2020立柱角件", 20, 6, 3, x, y, 200)
+            cyl(cons, "M5螺栓头", (x, y, 201.5), (x, y, 204.5), 8)
+    for x in (-80, 80):
+        for sy in (-1, 1):
+            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 130)
 
     # ---- wheels ----
     wheels = new_component("03_Wheels")
@@ -218,7 +336,7 @@ def build():
 
     # ---- battery ----
     battery = new_component("07_Battery")
-    box(battery, "电池包_24V", 160, 240, 70, 0, 0, 95)
+    box(battery, "电池包_24V", 160, 240, 60, 0, 0, 90)
 
     # ---- electronics ----
     elec = new_component("08_Electronics")

@@ -40,6 +40,12 @@
 - 已导出 `hardware/chassis/exports/Vineyard_Chassis_v0.2.f3d` / `.step` / `.png`。
 - 注意: Fusion API 的 `BRepBody` 无 transform 属性; 实体平移/旋转必须用
   `MoveFeatures.createInput2 + defineAsFreeMove`, 该坑已修复。
+- **v0.3 结构细化** (同日): 4040/2020 改为真实 T 槽截面拉伸 (每根 38 个面;
+  4040 单梁体积 784cm³ vs 实心1120cm³, 2020 168.6 vs 248);
+  增加 4040/2020 角件、横梁连接件、M5/M6 螺栓头 (10_Connectors, 44+ 实体);
+  增加 3mm 电控托盘 + 4 个支柱、3mm 电池托盘 + 吊架/2020横撑;
+  电池/电控不再悬空。模型共 10 组件 / 117 实体,
+  导出 `hardware/chassis/exports/Vineyard_Chassis_v0.3.*`。
 
 ## 项目目标
 

@@ -30,7 +30,10 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 - 悬挂方案: [hardware/chassis/suspension_layout.svg](hardware/chassis/suspension_layout.svg)
 - 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
 - Fusion 参数化模型脚本: [hardware/chassis/fusion_model.py](hardware/chassis/fusion_model.py)
-- Fusion 导出: `hardware/chassis/exports/`（.f3d / .step / 预览 PNG）
+- Fusion 导出 v0.3:
+  [F3D](hardware/chassis/exports/Vineyard_Chassis_v0.3.f3d) /
+  [STEP](hardware/chassis/exports/Vineyard_Chassis_v0.3.step) /
+  [预览](hardware/chassis/exports/Vineyard_Chassis_v0.3.png)
 - 参数核算: `python3 tools/chassis_calc.py --motor-rpm 80 --torque-nm 12.88 --mass 30`
 
 ![底盘布局](hardware/chassis/chassis_layout.png)
