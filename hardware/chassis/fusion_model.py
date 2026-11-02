@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Vineyard chassis v0.9 - Fusion 360 API model generator.
+Vineyard chassis v0.10 - Fusion 360 API model generator.
 
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
 Includes real 4040/2020 T-slot profiles, tapped-end + bracket joint hardware,
-electronics tray/standoffs, and a euro-profile battery cradle supported from
-below. RTK antennas, mower deck guard/blades, and CG marker cubes are
+electronics tray/standoffs, and a simple euro-profile perimeter frame around
+the battery. RTK antennas, mower deck guard/blades, and CG marker cubes are
 intentionally omitted from the model; plans remain in DESIGN.md.
 Coordinate system: X = forward, Y = left, Z = up. Units in this script are mm.
 Fusion API geometry values are cm, so every dimension is converted by MM.
@@ -258,17 +258,18 @@ def build():
 
     # ---- trays, standoffs and battery cradle ----
     mounts = new_component("09_Mounts")
-    box(mounts, "电控托盘_3mm", 580, 260, 3, 0, 0, 228.5)
+    box(mounts, "电控托盘_3mm", 620, 290, 3, 0, 0, 228.5)
     for x in (-80, 80):
         for y in (-80, 80):
             cyl(mounts, "电控支柱", (x, y, 230), (x, y, 245), 10)
-    # battery is carried from below by a euro-profile cradle, never by top straps
-    for x in (-320, -220):
-        p2020(mounts, "电池底梁", (x, -170, 95), (x, 170, 95))
+    # battery: a simple euro-profile perimeter frame; battery sits inside it
+    for x in (-360, -180):
+        p2020(mounts, "电池框纵梁", (x, -170, 95), (x, 170, 95))
         for sy in (-1, 1):
-            box(mounts, "底梁端支座", 20, 8, 50, x, sy * 154, 125)
-    for y in (-120, 120):
-        p2020(mounts, "电池底梁横", (-350, y, 95), (-190, y, 95))
+            box(mounts, "电池框端支座", 20, 8, 50, x, sy * 154, 125)
+    for y in (-130, 130):
+        p2020(mounts, "电池框横梁", (-360, y, 95), (-180, y, 95))
+    box(mounts, "电池底板_3mm", 200, 280, 3, -270, 0, 103.5)
 
     # ---- visible connection brackets and fasteners ----
     cons = new_component("10_Connectors")
@@ -287,11 +288,11 @@ def build():
         for y in (-140, 140):
             cyl(cons, "立柱M6上端", (x, y, 220), (x, y, 225), 9)
             cyl(cons, "立柱M6下端", (x, y, 170), (x, y, 175), 9)
-    # Battery support bars -> posts: small brackets (slot-to-slot, no tapping)
-    for x in (-350, -190):
+    # Battery perimeter frame corners: tapped X-beams through-bolted into Y-beams
+    for x in (-360, -180):
         for sy in (-1, 1):
-            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 190)
-            cyl(cons, "电池横撑M6", (x, sy * 154, 191.5), (x, sy * 154, 195.5), 10)
+            cyl(cons, "电池框角螺栓", (x - 8, sy * 130, 95),
+                (x + 8, sy * 130, 95), 9)
 
     # ---- wheels ----
     wheels = new_component("03_Wheels")
@@ -311,6 +312,10 @@ def build():
             # PPS shell: 150 mm long, outer 67 mm, translucent if supported
             cyl(motors, "PPS_%s%s" % (rear, side),
                 (x, s * 55, axle_z), (x, s * 205, axle_z), pps_od, 0.32)
+            cyl(motors, "PPS抱箍%s%s" % (rear, side),
+                (x, s * 60, axle_z), (x, s * 72, axle_z), pps_od + 8)
+            cyl(motors, "PPS抱箍%s%s" % (rear, side),
+                (x, s * 193, axle_z), (x, s * 205, axle_z), pps_od + 8)
             # gearbox 63 mm, motor body 75 mm
             cyl(motors, "减速器_%s%s" % (rear, side),
                 (x, s * 137, axle_z), (x, s * 200, axle_z), motor_od)
@@ -336,8 +341,9 @@ def build():
     box(susp, "枢轴座_R", 20, 30, 30, 340, 0, axle_z)
     # standard pillow block bearing units on the walking beam
     for x in (290, 310):
-        box(susp, "UCP204底座", 36, 44, 12, x, 0, 56)
-        cyl(susp, "UCP204轴承座", (x - 14, 0, axle_z), (x + 14, 0, axle_z), 50)
+        box(susp, "UCP204轴承座", 36, 44, 30, x, 0, axle_z)
+        for y in (-16, 16):
+            cyl(susp, "UCP204固定螺栓", (x, y, 47), (x, y, 53), 8)
     # chassis-side clevis for the central swing arm
     box(susp, "摇臂车架耳板_L", 30, 5, 40, 180, -20, 175)
     box(susp, "摇臂车架耳板_R", 30, 5, 40, 180, 20, 175)
@@ -392,16 +398,12 @@ def build():
     box(battery, "电池箱壁_L", 180, 3, 86, -270, -130, 148)
     box(battery, "电池箱壁_R", 180, 3, 86, -270, 130, 148)
     box(battery, "电池箱盖", 180, 260, 3, -270, 0, 192.5)
-    for x in (-320, -220):
-        box(battery, "电池压板", 20, 280, 4, x, 0, 196)
-        for y in (-140, 140):
-            cyl(battery, "电池压杆", (x, y, 105), (x, y, 196), 6)
-    box(battery, "电池熔断器", 20, 30, 25, -175, 115, 150)
+    box(battery, "电池熔断器", 20, 30, 25, -178, 0, 150)
 
     # ---- electronics ----
     elec = new_component("08_Electronics")
     box(elec, "电控盒", 180, 200, 80, 0, 0, 285)
-    box(elec, "IMU", 30, 30, 10, 0, 0, 250)
+    box(elec, "IMU", 30, 30, 10, 0, 0, 235)
     cyl(elec, "急停按钮", (-200, 0, 245), (-200, 0, 265), 30)
 
     # mower deck system intentionally left out (guard/blades removed per user);

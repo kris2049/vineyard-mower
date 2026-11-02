@@ -33,10 +33,10 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 - 刀盘/电池/CG 布局: [hardware/chassis/deck_battery_layout.svg](hardware/chassis/deck_battery_layout.svg)
 - 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
 - Fusion 参数化模型脚本: [hardware/chassis/fusion_model.py](hardware/chassis/fusion_model.py)
-- Fusion 导出 v0.9:
-  [F3D](hardware/chassis/exports/Vineyard_Chassis_v0.9.f3d) /
-  [STEP](hardware/chassis/exports/Vineyard_Chassis_v0.9.step) /
-  [预览](hardware/chassis/exports/Vineyard_Chassis_v0.9.png)
+- Fusion 导出 v0.10:
+  [F3D](hardware/chassis/exports/Vineyard_Chassis_v0.10.f3d) /
+  [STEP](hardware/chassis/exports/Vineyard_Chassis_v0.10.step) /
+  [预览](hardware/chassis/exports/Vineyard_Chassis_v0.10.png)
 - 参数核算: `python3 tools/chassis_calc.py --motor-rpm 80 --torque-nm 12.88 --mass 30`
 
 ![底盘布局](hardware/chassis/chassis_layout.png)
@@ -47,11 +47,11 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 
 ![中置刀盘与电池安全布局](hardware/chassis/deck_battery_layout.png)
 
-v0.9 基线：24V 100W / 1:50 / 80rpm / 12.88 N·m 四电机，轮径 125 mm（0.52 m/s）、
+v0.10 基线：24V 100W / 1:50 / 80rpm / 12.88 N·m 四电机，轮径 125 mm（0.52 m/s）、
 轴距 600 mm、轮距 440 mm、4040 车架 380×800 mm、2020 电控平台；
 前轴整体摇摆梁 + 中央弹簧阻尼，后轴固定（三点支撑）。
 刀盘系统与 RTK 天线均暂缓，不在模型中；
-电池由底部欧标型材框架托住（不从上面吊装）+ 箱体 + 压板/压杆（钢索为实物加装）；
+电池由 2020 欧标四边框围住并托底 + 箱体（钢索为实物加装）；
 横梁端面攻丝 M8/M6 穿螺栓，槽面搭接才用角件；
 前悬臂支点 4040 横梁 + UCP204 轴承 + 4040 摇臂 + M12 杆端 + 双扭矩拉杆，
 销轴带衬套/R 形销。
