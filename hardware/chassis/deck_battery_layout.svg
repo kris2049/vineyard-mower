@@ -44,10 +44,9 @@
   <text x="530" y="345" text-anchor="middle" class="s">+独立防脱钢索</text>
   <!-- mid deck -->
   <circle class="deck" cx="800" cy="330" r="170"/>
-  <circle class="blade" cx="800" cy="330" r="150" fill-opacity=".18"/>
-  <line x1="650" y1="330" x2="950" y2="330" stroke="#f85149" stroke-width="10"/>
-  <text x="800" y="240" text-anchor="middle" class="s" style="fill:#d29922">圆形刀盘 Ø340×90</text>
-  <text x="800" y="262" text-anchor="middle" class="s" style="fill:#d29922">刀条300 + 两端甩刀</text>
+  <circle class="blade" cx="800" cy="330" r="150" fill-opacity=".10"/>
+  <text x="800" y="240" text-anchor="middle" class="s" style="fill:#d29922">刀盘预留 Ø340</text>
+  <text x="800" y="262" text-anchor="middle" class="s" style="fill:#d29922">护罩/刀片暂未建模</text>
   <circle cx="450" cy="330" r="70" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="6 4"/>
   <circle cx="1150" cy="330" r="70" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="6 4"/>
   <circle cx="450" cy="330" r="26" fill="#1d3f6e" stroke="#58a6ff" stroke-width="2"/>
@@ -81,8 +80,7 @@
   <circle class="wheel" cx="1100" cy="857.5" r="62.5"/>
   <!-- deck -->
   <rect class="deck" x="640" y="795" width="320" height="90" rx="34"/>
-  <line x1="650" y1="865" x2="950" y2="865" stroke="#f85149" stroke-width="8"/>
-  <text x="800" y="835" text-anchor="middle" class="s" style="fill:#d29922">刀盘 Z35–125 · 割茬30–80</text>
+  <text x="800" y="835" text-anchor="middle" class="s" style="fill:#d29922">刀盘预留 Z35–125</text>
   <rect x="380" y="586" width="140" height="18" rx="5" fill="#1d3f6e" stroke="#d29922"/>
   <rect x="1080" y="586" width="140" height="18" rx="5" fill="#1d3f6e" stroke="#d29922"/>
   <rect x="420" y="551" width="60" height="35" rx="6" fill="#1d3f6e" stroke="#58a6ff"/>
@@ -110,7 +108,7 @@
   <!-- notes -->
   <text x="1260" y="640" class="s">电池：托盘+4吊架+两根2020横撑</text>
   <text x="1260" y="662" class="s">+3mm箱壁/上盖+双钢带+二次防脱钢索</text>
-  <text x="1260" y="684" class="s">刀盘：3mm钢壳、前后橡胶挡帘</text>
-  <text x="1260" y="706" class="s">两端甩刀+摩擦离合器/剪切销</text>
-  <text x="1260" y="728" class="s">四角Ø40防蹭滚轮+四点快拆挂架</text>
+  <text x="1260" y="684" class="s">电池：底部2020欧标托底框架</text>
+  <text x="1260" y="706" class="s">+箱体+压板/M6压杆+独立钢索</text>
+  <text x="1260" y="728" class="s">刀盘：仅预留，护罩/刀片后做</text>
 </svg>

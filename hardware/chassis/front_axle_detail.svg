@@ -27,7 +27,7 @@
   </defs>
   <rect class="bg" width="1600" height="1000"/>
   <text x="40" y="40" class="title">前轴整体摇摆梁 — 铰接与销轴细节 v0.5</text>
-  <text x="40" y="64" class="sub">中央摇臂=4040型材+两端M12杆端；中央枢轴=Ø20钢轴+UCP204。所有杆端双剪切耳板+销轴，带青铜衬套、平垫、R形销防脱。</text>
+  <text x="40" y="64" class="sub">中央摇臂=4040型材+两端M12杆端；中央枢轴=Ø20钢轴+UCP204。避震上挂180支点横梁、下夹摇臂；扭矩拉杆左右对称两根。销轴带青铜衬套、平垫、R形销防脱。</text>
 
   <!-- LEFT: front view -->
   <rect class="panel" x="40" y="95" width="680" height="840" rx="8"/>
