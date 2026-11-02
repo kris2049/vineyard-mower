@@ -28,6 +28,19 @@
 - **待输入**: 电机是否带编码器/抱闸、轮毂型号(12mm孔+4mm键槽)、电池尺寸重量、
   PPS制造方式(PPS-CF打印/CNC)、20mm轴端是否带螺纹、后轴是否也做摇摆梁。
 
+## 2026-11-03 Fusion 360 API 建模
+
+- 安装并启动本地 Fusion Add-in `CodexBridge` (127.0.0.1:8765, runOnStartup)，
+  外部 Python 脚本可在 Fusion 主线程执行; 客户端 `tools/fusion_client.py`。
+- 新增参数化建模脚本 `hardware/chassis/fusion_model.py`: 4040 车架 + 2020 平台、
+  4× PPS 电机筒(半透明)/电机/减速器/轮组、前整体摇摆梁 + 中央摇臂/避震/扭矩拉杆、
+  后固定轴、电池、电控盒、IMU、急停。
+- 模型核对: 8 个组件 / 53 个实体; 世界坐标: 车架宽700×440(含轮),
+  侧梁离地135, 平台245, 轮径125, 轮距440, 轴距500。
+- 已导出 `hardware/chassis/exports/Vineyard_Chassis_v0.2.f3d` / `.step` / `.png`。
+- 注意: Fusion API 的 `BRepBody` 无 transform 属性; 实体平移/旋转必须用
+  `MoveFeatures.createInput2 + defineAsFreeMove`, 该坑已修复。
+
 ## 项目目标
 
 葡萄园割草机器人: 视觉 + IMU + RTK + LiDAR SLAM 自主割草。电脑做主控, ESP32-S3 做下位机执行层。

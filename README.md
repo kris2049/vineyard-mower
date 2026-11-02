@@ -13,6 +13,8 @@ tools/      PC 侧工具
   ota_flash.sh          网络 OTA 烧录: tools/ota_flash.sh <IP>
   capture_ota_boot.py   串口抓 OTA 启动/崩溃日志
   vineyard_controller.py 键盘无线遥控 (curses + HTTP, macOS/Linux)
+  fusion_client.py      Fusion CodexBridge 客户端
+  fusion_addin/         Fusion 360 本地 TCP 桥 Add-in 源码
 hardware/   硬件照片
   chassis/      新底盘设计: DESIGN.md / chassis_layout.svg / BOM.csv
 docs/       文档: HANDOVER / PROGRESS / pinout
@@ -27,6 +29,8 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 - 布局图: [hardware/chassis/chassis_layout.svg](hardware/chassis/chassis_layout.svg)
 - 悬挂方案: [hardware/chassis/suspension_layout.svg](hardware/chassis/suspension_layout.svg)
 - 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
+- Fusion 参数化模型脚本: [hardware/chassis/fusion_model.py](hardware/chassis/fusion_model.py)
+- Fusion 导出: `hardware/chassis/exports/`（.f3d / .step / 预览 PNG）
 - 参数核算: `python3 tools/chassis_calc.py --motor-rpm 80 --torque-nm 12.88 --mass 30`
 
 ![底盘布局](hardware/chassis/chassis_layout.png)
