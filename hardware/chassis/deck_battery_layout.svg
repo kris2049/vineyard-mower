@@ -23,8 +23,8 @@
     </style>
   </defs>
   <rect class="bg" width="1600" height="1000"/>
-  <text x="40" y="40" class="title">Vineyard Mower v0.6 — 圆形中置刀盘 / 后置低电池 / 双RTK航向</text>
-  <text x="40" y="64" class="sub">车架800×380 · 轴距600 · 轮距440 · 圆形刀盘 Ø340×90（机器正下方）· 电池中心X=-270 · RTK基线700</text>
+  <text x="40" y="40" class="title">Vineyard Mower v0.9 — 中置刀盘预留 / 后置低电池 / 重心</text>
+  <text x="40" y="64" class="sub">车架800×380 · 轴距600 · 轮距440 · 刀盘预留 Ø340 · 电池由底部欧标托底框架支撑</text>
 
   <!-- TOP VIEW -->
   <rect class="panel" x="40" y="95" width="1520" height="450" rx="8"/>
@@ -47,12 +47,6 @@
   <circle class="blade" cx="800" cy="330" r="150" fill-opacity=".10"/>
   <text x="800" y="240" text-anchor="middle" class="s" style="fill:#d29922">刀盘预留 Ø340</text>
   <text x="800" y="262" text-anchor="middle" class="s" style="fill:#d29922">护罩/刀片暂未建模</text>
-  <circle cx="450" cy="330" r="70" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <circle cx="1150" cy="330" r="70" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <circle cx="450" cy="330" r="26" fill="#1d3f6e" stroke="#58a6ff" stroke-width="2"/>
-  <circle cx="1150" cy="330" r="26" fill="#1d3f6e" stroke="#58a6ff" stroke-width="2"/>
-  <text x="450" y="290" text-anchor="middle" class="s">RTK后</text>
-  <text x="1150" y="290" text-anchor="middle" class="s">RTK前</text>
   <!-- CG -->
   <circle class="cg" cx="730" cy="330" r="12"/>
   <line x1="700" y1="330" x2="760" y2="330" stroke="#00d4ff" stroke-width="2"/>
@@ -81,12 +75,6 @@
   <!-- deck -->
   <rect class="deck" x="640" y="795" width="320" height="90" rx="34"/>
   <text x="800" y="835" text-anchor="middle" class="s" style="fill:#d29922">刀盘预留 Z35–125</text>
-  <rect x="380" y="586" width="140" height="18" rx="5" fill="#1d3f6e" stroke="#d29922"/>
-  <rect x="1080" y="586" width="140" height="18" rx="5" fill="#1d3f6e" stroke="#d29922"/>
-  <rect x="420" y="551" width="60" height="35" rx="6" fill="#1d3f6e" stroke="#58a6ff"/>
-  <rect x="1120" y="551" width="60" height="35" rx="6" fill="#1d3f6e" stroke="#58a6ff"/>
-  <text x="450" y="540" text-anchor="middle" class="s">RTK后</text>
-  <text x="1150" y="540" text-anchor="middle" class="s">RTK前</text>
   <!-- battery -->
   <rect class="battery" x="440" y="726" width="180" height="89" rx="5"/>
   <text x="530" y="770" text-anchor="middle" class="s">电池 Z105–194</text>
@@ -101,8 +89,6 @@
   <!-- dims -->
   <line class="dimline" x1="1230" y1="745" x2="1230" y2="920"/>
   <text x="1245" y="835" class="d">离地135</text>
-  <line class="dimline" x1="1270" y1="551" x2="1270" y2="920"/>
-  <text x="1285" y="740" class="d">天线顶≈299</text>
   <line class="dimline" x1="400" y1="960" x2="1200" y2="960"/>
   <text x="800" y="978" text-anchor="middle" class="d">车架800 · 前后保险杠总长840</text>
   <!-- notes -->

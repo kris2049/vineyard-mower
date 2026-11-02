@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Vineyard chassis v0.8 - Fusion 360 API model generator.
+Vineyard chassis v0.9 - Fusion 360 API model generator.
 
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
-Includes real 4040/2020 T-slot profiles, corner brackets, fasteners,
-electronics tray/standoffs, a fully enclosed battery cradle with secondary
-tethers, a euro-profile battery cradle (support from below), tapped-end +
-bracket joint hardware, UCP204 pivots, and low-profile dual RTK antennas.
-Mower deck guard/blades intentionally omitted for now.
+Includes real 4040/2020 T-slot profiles, tapped-end + bracket joint hardware,
+electronics tray/standoffs, and a euro-profile battery cradle supported from
+below. RTK antennas, mower deck guard/blades, and CG marker cubes are
+intentionally omitted from the model; plans remain in DESIGN.md.
 Coordinate system: X = forward, Y = left, Z = up. Units in this script are mm.
 Fusion API geometry values are cm, so every dimension is converted by MM.
 """
@@ -397,9 +396,6 @@ def build():
         box(battery, "电池压板", 20, 280, 4, x, 0, 196)
         for y in (-140, 140):
             cyl(battery, "电池压杆", (x, y, 105), (x, y, 196), 6)
-        for sy in (-1, 1):
-            cyl(battery, "电池二次防脱钢索", (x, sy * 130, 195),
-                (x, sy * 168, 165), 3)
     box(battery, "电池熔断器", 20, 30, 25, -175, 115, 150)
 
     # ---- electronics ----
@@ -411,20 +407,8 @@ def build():
     # mower deck system intentionally left out (guard/blades removed per user);
     # space between axles is kept clear for the future circular deck.
 
-    # ---- dual RTK course antennas ----
-    rtk = new_component("13_RTK_Antennas")
-    for x, tag in ((-350, "后"), (350, "前")):
-        p2020(rtk, "RTK天线横梁%s" % tag, (x, -150, 235), (x, 150, 235))
-        for sy in (-1, 1):
-            p2020(rtk, "RTK天线立柱%s" % tag, (x, sy * 150, 175), (x, sy * 150, 225))
-        box(rtk, "天线底座%s" % tag, 40, 40, 8, x, 0, 249)
-        cyl(rtk, "扼流圈地网%s" % tag, (x, 0, 246), (x, 0, 264), 140)
-        cyl(rtk, "RTK天线%s" % tag, (x, 0, 264), (x, 0, 299), 60)
-        cyl(rtk, "天线馈线%s" % tag, (x, 20, 246), (x, 20, 280), 4)
-
-    # ---- estimated center of gravity marker ----
-    cg = new_component("12_CG_Marker")
-    box(cg, "估算重心CG", 20, 20, 20, -84, 0, 126)
+    # RTK antennas removed from model per request; mounting plan kept in docs.
+    # CG is documented in DESIGN.md (X=-84, Z=126) instead of a floating cube.
 
     # Fit model in viewport
     try:
