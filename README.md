@@ -26,28 +26,32 @@ CLAUDE.md   给 AI 接手者的项目上下文 (路径/接口/约定)
 旧车停止原型迭代，转入新底盘设计：欧标铝型材 4WD 滑移转向。
 
 - 设计说明: [hardware/chassis/DESIGN.md](hardware/chassis/DESIGN.md)
-- 布局图: [hardware/chassis/chassis_layout.svg](hardware/chassis/chassis_layout.svg)
+- v0.5 布局图: [hardware/chassis/deck_battery_layout.svg](hardware/chassis/deck_battery_layout.svg)
+- 早期核心车架参考: [hardware/chassis/chassis_layout.svg](hardware/chassis/chassis_layout.svg)
 - 悬挂方案: [hardware/chassis/suspension_layout.svg](hardware/chassis/suspension_layout.svg)
+- 前轴铰接细节: [hardware/chassis/front_axle_detail.svg](hardware/chassis/front_axle_detail.svg)
 - 刀盘/电池/CG 布局: [hardware/chassis/deck_battery_layout.svg](hardware/chassis/deck_battery_layout.svg)
 - 采购清单: [hardware/chassis/BOM.csv](hardware/chassis/BOM.csv)
 - Fusion 参数化模型脚本: [hardware/chassis/fusion_model.py](hardware/chassis/fusion_model.py)
-- Fusion 导出 v0.4:
-  [F3D](hardware/chassis/exports/Vineyard_Chassis_v0.4.f3d) /
-  [STEP](hardware/chassis/exports/Vineyard_Chassis_v0.4.step) /
-  [预览](hardware/chassis/exports/Vineyard_Chassis_v0.4.png)
+- Fusion 导出 v0.5:
+  [F3D](hardware/chassis/exports/Vineyard_Chassis_v0.5.f3d) /
+  [STEP](hardware/chassis/exports/Vineyard_Chassis_v0.5.step) /
+  [预览](hardware/chassis/exports/Vineyard_Chassis_v0.5.png)
 - 参数核算: `python3 tools/chassis_calc.py --motor-rpm 80 --torque-nm 12.88 --mass 30`
 
 ![底盘布局](hardware/chassis/chassis_layout.png)
 
 ![前轴被动悬挂](hardware/chassis/suspension_layout.png)
 
-![前置刀盘与电池安全布局](hardware/chassis/deck_battery_layout.png)
+![前轴铰接细节](hardware/chassis/front_axle_detail.png)
 
-v0.4 基线：24V 100W / 1:50 / 80rpm / 12.88 N·m 四电机，轮径 125 mm（0.52 m/s）、
-轴距 500 mm、轮距 440 mm、核心 4040 车架 380×700 mm + 前置 300 mm 刀盘架，
-2020 电控平台；前轴整体摇摆梁 + 中央弹簧阻尼，后轴固定（三点支撑）。
-前置刀盘预留 340×260×90 mm；电池低置后移并采用全包围 + 双钢带 + 独立防脱钢索；
-模型整体约 1030×486×325 mm，估算重心约在轴距中心前 50 mm、离地 106 mm。
+![中置刀盘与电池安全布局](hardware/chassis/deck_battery_layout.png)
+
+v0.5 基线：24V 100W / 1:50 / 80rpm / 12.88 N·m 四电机，轮径 125 mm（0.52 m/s）、
+轴距 600 mm、轮距 440 mm、4040 车架 380×800 mm、2020 电控平台；
+前轴整体摇摆梁 + 中央弹簧阻尼，后轴固定（三点支撑）。
+中置刀条/甩刀刀盘预留 320×340×90 mm；电池后置并采用全包围 + 双钢带 + 独立防脱钢索；
+模型整体约 840×486×325 mm，估算重心约在轴距中心后 70 mm、离地 119 mm。
 
 ## 快速上手
 

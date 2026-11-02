@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Vineyard chassis v0.4 - Fusion 360 API model generator.
+Vineyard chassis v0.5 - Fusion 360 API model generator.
 
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
 Includes real 4040/2020 T-slot profiles, corner brackets, fasteners,
 electronics tray/standoffs, a fully enclosed battery cradle with secondary
-tethers, and a front mower-deck reserved envelope.
+tethers, and a mid-mounted blade-bar mower deck reservation.
 Coordinate system: X = forward, Y = left, Z = up. Units in this script are mm.
 Fusion API geometry values are cm, so every dimension is converted by MM.
 """
@@ -224,8 +224,8 @@ def build():
     warnings = add_params()
 
     # Dimensions
-    frame_l, frame_w, rail = 700.0, 380.0, 40.0
-    wheelbase, track, wheel_d, wheel_w = 500.0, 440.0, 125.0, 40.0
+    frame_l, frame_w, rail = 800.0, 380.0, 40.0
+    wheelbase, track, wheel_d, wheel_w = 600.0, 440.0, 125.0, 40.0
     rail_z, rail_top, ground = 155.0, 175.0, 135.0
     axle_z = wheel_d / 2.0  # 62.5
     deck_z = 235.0
@@ -234,18 +234,13 @@ def build():
 
     # ---- 4040 frame ----
     frame = new_component("01_Frame_4040")
-    p4040(frame, "侧梁_L", (-350, -170, rail_z), (350, -170, rail_z))
-    p4040(frame, "侧梁_R", (-350, 170, rail_z), (350, 170, rail_z))
-    for x, nm in ((-330, "端梁_后"), (330, "端梁_前")):
+    p4040(frame, "侧梁_L", (-400, -170, rail_z), (400, -170, rail_z))
+    p4040(frame, "侧梁_R", (-400, 170, rail_z), (400, 170, rail_z))
+    for x, nm in ((-380, "端梁_后"), (380, "端梁_前")):
         p4040(frame, nm, (x, -150, rail_z), (x, 150, rail_z))
-    for x, nm in ((-250, "轴位横梁_后"), (250, "轴位横梁_前")):
+    for x, nm in ((-300, "轴位横梁_后"), (300, "轴位横梁_前")):
         p4040(frame, nm, (x, -150, rail_z), (x, 150, rail_z))
-    p4040(frame, "电池托梁", (0, -150, rail_z), (0, 150, rail_z))
-    # front bolt-on deck extension (300 mm forward)
-    p4040(frame, "前伸梁_L", (350, -170, rail_z), (650, -170, rail_z))
-    p4040(frame, "前伸梁_R", (350, 170, rail_z), (650, 170, rail_z))
-    p4040(frame, "前伸横梁_1", (450, -150, rail_z), (450, 150, rail_z))
-    p4040(frame, "前伸横梁_2", (650, -150, rail_z), (650, 150, rail_z))
+    p4040(frame, "电池托梁", (-250, -150, rail_z), (-250, 150, rail_z))
 
     # ---- 2020 electronics deck ----
     deck = new_component("02_Deck_2020")
@@ -263,11 +258,13 @@ def build():
     for x in (-80, 80):
         for y in (-80, 80):
             cyl(mounts, "电控支柱", (x, y, 230), (x, y, 245), 10)
-    box(mounts, "电池托盘_3mm", 200, 280, 3, -140, 0, 58.5)
-    for x in (-220, -60):
-        p2020(mounts, "电池吊架横撑", (x, -150, 150), (x, 150, 150))
+    box(mounts, "电池托盘_3mm", 200, 280, 3, -270, 0, 103.5)
+    for x in (-350, -190):
+        p2020(mounts, "电池吊架横撑", (x, -150, 200), (x, 150, 200))
+        for sy in (-1, 1):
+            box(mounts, "电池横撑立柱", 20, 20, 15, x, sy * 154, 182.5)
         for y in (-135, 135):
-            box(mounts, "电池吊架", 12, 12, 90, x, y, 105)
+            box(mounts, "电池吊架", 12, 12, 85, x, y, 147.5)
 
     # ---- visible connection brackets and fasteners ----
     cons = new_component("10_Connectors")
@@ -293,13 +290,13 @@ def build():
         for y in (-140, 140):
             box(cons, "2020立柱角件", 20, 6, 3, x, y, 200)
             cyl(cons, "M5螺栓头", (x, y, 201.5), (x, y, 204.5), 8)
-    for x in (-220, -60):
+    for x in (-350, -190):
         for sy in (-1, 1):
-            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 150)
+            box(cons, "电池横撑角件", 30, 6, 4, x, sy * 154, 200)
 
     # ---- wheels ----
     wheels = new_component("03_Wheels")
-    for x, rear in ((-250, "后"), (250, "前")):
+    for x, rear in ((-300, "后"), (300, "前")):
         for y, side in ((-220, "L"), (220, "R")):
             cyl(wheels, "轮_%s%s" % (rear, side),
                 (x, y - wheel_w / 2, axle_z), (x, y + wheel_w / 2, axle_z),
@@ -309,7 +306,7 @@ def build():
 
     # ---- motors / PPS pods ----
     motors = new_component("04_Motors_PPS")
-    for x, rear in ((-250, "后"), (250, "前")):
+    for x, rear in ((-300, "后"), (300, "前")):
         for y, side in ((-220, "L"), (220, "R")):
             s = -1 if y < 0 else 1
             # PPS shell: 150 mm long, outer 67 mm, translucent if supported
@@ -326,60 +323,60 @@ def build():
 
     # ---- front walking beam and passive suspension ----
     susp = new_component("05_Front_Suspension")
-    box(susp, "前摇摆横梁", 30, 440, 30, 250, 0, axle_z)
-    cyl(susp, "中央纵向枢轴", (210, 0, axle_z), (290, 0, axle_z), 20)
-    box(susp, "枢轴座_L", 20, 30, 30, 210, 0, axle_z)
-    box(susp, "枢轴座_R", 20, 30, 30, 290, 0, axle_z)
+    box(susp, "前摇摆横梁", 30, 440, 30, 300, 0, axle_z)
+    cyl(susp, "中央纵向枢轴", (260, 0, axle_z), (340, 0, axle_z), 20)
+    box(susp, "枢轴座_L", 20, 30, 30, 260, 0, axle_z)
+    box(susp, "枢轴座_R", 20, 30, 30, 340, 0, axle_z)
     # chassis-side clevis for the central swing arm
-    box(susp, "摇臂车架耳板_L", 30, 5, 40, 130, -20, 175)
-    box(susp, "摇臂车架耳板_R", 30, 5, 40, 130, 20, 175)
-    cyl(susp, "摇臂车架销", (130, -27, 175), (130, 27, 175), 12)
-    box(susp, "摇臂加强板", 80, 80, 5, 130, 0, 177.5)
-    cyl(susp, "中央摇臂", (130, 0, 175), (250, 0, axle_z), 20)
+    box(susp, "摇臂车架耳板_L", 30, 5, 40, 180, -20, 175)
+    box(susp, "摇臂车架耳板_R", 30, 5, 40, 180, 20, 175)
+    cyl(susp, "摇臂车架销", (180, -27, 175), (180, 27, 175), 12)
+    box(susp, "摇臂加强板", 80, 80, 5, 180, 0, 177.5)
+    cyl(susp, "中央摇臂", (180, 0, 175), (300, 0, axle_z), 20)
     # beam-side clevis
-    box(susp, "摇臂横梁耳板_L", 40, 5, 40, 250, -20, axle_z)
-    box(susp, "摇臂横梁耳板_R", 40, 5, 40, 250, 20, axle_z)
-    cyl(susp, "摇臂横梁销", (250, -27, axle_z), (250, 27, axle_z), 12)
+    box(susp, "摇臂横梁耳板_L", 40, 5, 40, 300, -20, axle_z)
+    box(susp, "摇臂横梁耳板_R", 40, 5, 40, 300, 20, axle_z)
+    cyl(susp, "摇臂横梁销", (300, -27, axle_z), (300, 27, axle_z), 12)
     # coil-over upper/lower clevis
-    box(susp, "避震上耳板_L", 30, 5, 30, 170, -18, 175)
-    box(susp, "避震上耳板_R", 30, 5, 30, 170, 18, 175)
-    cyl(susp, "避震上销", (170, -24, 175), (170, 24, 175), 10)
-    cyl(susp, "线圈避震", (170, 0, 175), (230, 0, 90), 25, 0.9)
-    box(susp, "避震下耳板_L", 30, 5, 30, 230, -18, 90)
-    box(susp, "避震下耳板_R", 30, 5, 30, 230, 18, 90)
-    cyl(susp, "避震下销", (230, -24, 90), (230, 24, 90), 10)
+    box(susp, "避震上耳板_L", 30, 5, 30, 220, -18, 175)
+    box(susp, "避震上耳板_R", 30, 5, 30, 220, 18, 175)
+    cyl(susp, "避震上销", (220, -24, 175), (220, 24, 175), 10)
+    cyl(susp, "线圈避震", (220, 0, 175), (280, 0, 90), 25, 0.9)
+    box(susp, "避震下耳板_L", 30, 5, 30, 280, -18, 90)
+    box(susp, "避震下耳板_R", 30, 5, 30, 280, 18, 90)
+    cyl(susp, "避震下销", (280, -24, 90), (280, 24, 90), 10)
     # torque link with clevis at both ends
-    box(susp, "拉杆上耳板_L", 24, 5, 26, 180, -16, 175)
-    box(susp, "拉杆上耳板_R", 24, 5, 26, 180, 16, 175)
-    cyl(susp, "拉杆上销", (180, -22, 175), (180, 22, 175), 10)
-    cyl(susp, "M8扭矩拉杆", (180, 0, 175), (270, 0, axle_z), 8)
-    box(susp, "拉杆下耳板_L", 30, 5, 30, 270, -16, axle_z)
-    box(susp, "拉杆下耳板_R", 30, 5, 30, 270, 16, axle_z)
-    cyl(susp, "拉杆下销", (270, -22, axle_z), (270, 22, axle_z), 10)
+    box(susp, "拉杆上耳板_L", 24, 5, 26, 230, -16, 175)
+    box(susp, "拉杆上耳板_R", 24, 5, 26, 230, 16, 175)
+    cyl(susp, "拉杆上销", (230, -22, 175), (230, 22, 175), 10)
+    cyl(susp, "M8扭矩拉杆", (230, 0, 175), (320, 0, axle_z), 8)
+    box(susp, "拉杆下耳板_L", 30, 5, 30, 320, -16, axle_z)
+    box(susp, "拉杆下耳板_R", 30, 5, 30, 320, 16, axle_z)
+    cyl(susp, "拉杆下销", (320, -22, axle_z), (320, 22, axle_z), 10)
 
     # ---- rear fixed axle ----
     rear = new_component("06_Rear_Fixed_Axle")
-    box(rear, "后固定横梁", 30, 440, 30, -250, 0, axle_z)
+    box(rear, "后固定横梁", 30, 440, 30, -300, 0, axle_z)
     for y in (-160, 160):
-        box(rear, "后固定座", 40, 30, 72.5, -250, y, (ground + axle_z) / 2.0)
-        cyl(rear, "后轴固定螺栓", (-250, y, 135), (-250, y, 139), 12)
-        cyl(rear, "后轴固定螺栓", (-250, y, axle_z - 2), (-250, y, axle_z + 2), 12)
+        box(rear, "后固定座", 40, 30, 72.5, -300, y, (ground + axle_z) / 2.0)
+        cyl(rear, "后轴固定螺栓", (-300, y, 135), (-300, y, 139), 12)
+        cyl(rear, "后轴固定螺栓", (-300, y, axle_z - 2), (-300, y, axle_z + 2), 12)
 
     # ---- battery ----
     battery = new_component("07_Battery")
-    box(battery, "电池包_24V", 160, 240, 60, -140, 0, 90)
+    box(battery, "电池包_24V", 160, 240, 80, -270, 0, 145)
     # enclosure: 4 walls + lid + 2 steel straps
-    box(battery, "电池箱壁_前", 3, 260, 65, -230, 0, 92.5)
-    box(battery, "电池箱壁_后", 3, 260, 65, -50, 0, 92.5)
-    box(battery, "电池箱壁_L", 180, 3, 65, -140, -130, 92.5)
-    box(battery, "电池箱壁_R", 180, 3, 65, -140, 130, 92.5)
-    box(battery, "电池箱盖", 180, 260, 3, -140, 0, 125)
-    for x in (-220, -60):
-        box(battery, "电池钢带", 20, 264, 2, x, 0, 127.5)
+    box(battery, "电池箱壁_前", 3, 260, 86, -360, 0, 148)
+    box(battery, "电池箱壁_后", 3, 260, 86, -180, 0, 148)
+    box(battery, "电池箱壁_L", 180, 3, 86, -270, -130, 148)
+    box(battery, "电池箱壁_R", 180, 3, 86, -270, 130, 148)
+    box(battery, "电池箱盖", 180, 260, 3, -270, 0, 192.5)
+    for x in (-350, -190):
+        box(battery, "电池钢带", 20, 264, 2, x, 0, 195)
         for sy in (-1, 1):
-            cyl(battery, "电池二次防脱钢索", (x, sy * 130, 128),
-                (x, sy * 168, 150), 3)
-    box(battery, "电池熔断器", 20, 30, 25, -40, 115, 105)
+            cyl(battery, "电池二次防脱钢索", (x, sy * 130, 195),
+                (x, sy * 168, 165), 3)
+    box(battery, "电池熔断器", 20, 30, 25, -175, 115, 150)
 
     # ---- electronics ----
     elec = new_component("08_Electronics")
@@ -387,30 +384,45 @@ def build():
     box(elec, "IMU", 30, 30, 10, 0, 0, 250)
     cyl(elec, "急停按钮", (-200, 0, 245), (-200, 0, 265), 30)
 
-    # ---- front mower deck reserved envelope ----
+    # ---- mid-mounted mower deck (blade-bar type) ----
     mower = new_component("11_MowerDeck")
-    deck_env = box(mower, "刀盘预留包络", 260, 340, 90, 470, 0, 80)
+    deck_env = box(mower, "刀盘预留包络", 320, 340, 90, 0, 0, 80)
     try:
         deck_env.opacity = 0.24
     except Exception:
         pass
-    cyl(mower, "刀片盘", (470, 0, 40), (470, 0, 60), 300)
-    box(mower, "刀片", 320, 30, 3, 470, 0, 50)
-    cyl(mower, "刀盘电机", (470, 0, 110), (470, 0, 190), 60)
-    # four adjustable deck hangers from the front extension frame
-    for x in (400, 540):
+    # robust blade bar with swinging flails
+    box(mower, "刀条", 300, 40, 10, 0, 0, 55)
+    cyl(mower, "刀条中心毂", (0, 0, 45), (0, 0, 65), 80)
+    for x in (-120, 120):
+        box(mower, "甩刀", 60, 30, 6, x, 0, 55)
+    # vertical deck motor and universal mounting plate
+    cyl(mower, "刀盘电机", (0, 0, 130), (0, 0, 210), 70)
+    box(mower, "刀盘电机安装板", 140, 140, 8, 0, 0, 130)
+    for x in (-50, 50):
+        for y in (-50, 50):
+            cyl(mower, "刀盘电机M6", (x, y, 134), (x, y, 138), 8)
+    # deck support crossbars and four adjustable hangers
+    for x in (-140, 140):
+        p2020(mower, "刀盘承重横梁", (x, -150, 130), (x, 150, 130))
         for y in (-145, 145):
-            box(mower, "刀盘挂架", 20, 20, 12, x, y, 131)
-            cyl(mower, "刀盘挂架销", (x - 25, y, 131), (x + 25, y, 131), 8)
+            box(mower, "刀盘挂架", 20, 20, 10, x, y, 130)
+            cyl(mower, "刀盘挂架销", (x - 25, y, 130), (x + 25, y, 130), 8)
     # anti-scalp rollers
-    for x in (360, 580):
+    for x in (-140, 140):
         for y in (-140, 140):
             cyl(mower, "防蹭滚轮", (x - 25, y, 40), (x + 25, y, 40), 40)
-    box(mower, "前保险杠", 20, 320, 40, 670, 0, 140)
+    # guarded deck skirts and front/rear bumpers
+    box(mower, "刀盘前护板", 3, 340, 90, 160, 0, 80)
+    box(mower, "刀盘后护板", 3, 340, 90, -160, 0, 80)
+    box(mower, "刀盘侧护板_L", 320, 3, 90, 0, -170, 80)
+    box(mower, "刀盘侧护板_R", 320, 3, 90, 0, 170, 80)
+    box(mower, "前保险杠", 20, 320, 40, 410, 0, 140)
+    box(mower, "后保险杠", 20, 320, 40, -410, 0, 140)
 
     # ---- estimated center of gravity marker ----
     cg = new_component("12_CG_Marker")
-    box(cg, "估算重心CG", 20, 20, 20, 50, 0, 106)
+    box(cg, "估算重心CG", 20, 20, 20, -70, 0, 120)
 
     # Fit model in viewport
     try:

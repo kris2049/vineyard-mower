@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="fa" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 z" fill="#cfd8e3"/>
+    </marker>
+    <style>
+      .bg{fill:#0d1117}.panel{fill:#10151f;stroke:#30363d}
+      .title{fill:#e6edf3;font:700 21px "PingFang SC","Microsoft YaHei",sans-serif}
+      .sub{fill:#8b949e;font:13px "PingFang SC","Microsoft YaHei",sans-serif}
+      .h{fill:#e6edf3;font:600 15px "PingFang SC","Microsoft YaHei",sans-serif}
+      .s{fill:#8b949e;font:12px "PingFang SC","Microsoft YaHei",sans-serif}
+      .d{fill:#cfd8e3;font:12px "PingFang SC","Microsoft YaHei",sans-serif}
+      .frame{fill:#5d6b85;stroke:#aebbd0;stroke-width:1.5}
+      .beam{fill:#46536b;stroke:#d7e2f0;stroke-width:1.5}
+      .pod{fill:#4b3b57;stroke:#c792ea;stroke-width:1.5}
+      .wheel{fill:#252a35;stroke:#9aa4b8;stroke-width:2}
+      .arm{stroke:#58a6ff;stroke-width:6;fill:none;stroke-linecap:round}
+      .shock{stroke:#3fb950;stroke-width:3;fill:none}
+      .torque{stroke:#f85149;stroke-width:3;fill:none}
+      .pin{fill:#ffd166;stroke:#d29922;stroke-width:1.5}
+      .plate{fill:#3c4658;stroke:#cfd8e3;stroke-width:1.2}
+      .bush{fill:#8a6d3b;stroke:#d29922;stroke-width:1.2}
+      .dimline{stroke:#cfd8e3;stroke-width:1;marker-start:url(#fa);marker-end:url(#fa)}
+      .leader{stroke:#8b949e;stroke-width:1;fill:none}
+      .ground{stroke:#8b949e;stroke-width:1.5;stroke-dasharray:4 4}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="1000"/>
+  <text x="40" y="40" class="title">前轴整体摇摆梁 — 铰接与销轴细节 v0.5</text>
+  <text x="40" y="64" class="sub">所有摇臂/避震/扭矩拉杆均为双剪切耳板 + 销轴；不得单侧悬臂。销轴带衬套、平垫、尼龙锁紧螺母。</text>
+
+  <!-- LEFT: front view -->
+  <rect class="panel" x="40" y="95" width="680" height="840" rx="8"/>
+  <text x="60" y="122" class="h">前视（从车头看）</text>
+  <rect class="frame" x="250" y="440" width="300" height="40"/>
+  <text x="400" y="432" text-anchor="middle" class="s">4040 车架</text>
+  <line class="arm" x1="400" y1="480" x2="400" y2="650"/>
+  <circle class="pin" cx="400" cy="480" r="10"/>
+  <circle class="pin" cx="400" cy="650" r="12"/>
+  <rect class="beam" x="180" y="630" width="440" height="40" rx="4"/>
+  <rect class="pod" x="200" y="616" width="120" height="67" rx="28"/>
+  <rect class="pod" x="480" y="616" width="120" height="67" rx="28"/>
+  <circle class="wheel" cx="180" cy="650" r="62.5"/>
+  <circle class="wheel" cx="620" cy="650" r="62.5"/>
+  <!-- bearing seats -->
+  <rect class="plate" x="356" y="615" width="22" height="70" rx="3"/>
+  <rect class="plate" x="422" y="615" width="22" height="70" rx="3"/>
+  <circle class="pin" cx="367" cy="650" r="8"/>
+  <circle class="pin" cx="433" cy="650" r="8"/>
+  <line class="leader" x1="520" y1="560" x2="435" y2="635"/>
+  <text x="525" y="555" class="s">双轴承座 + 中央纵向枢轴</text>
+  <line class="leader" x1="120" y1="580" x2="250" y2="625"/>
+  <text x="70" y="572" class="s">PPS 电机筒</text>
+  <line class="leader" x1="650" y1="700" x2="622" y2="670"/>
+  <text x="650" y="715" class="s">Ø125 轮</text>
+  <line class="dimline" x1="180" y1="840" x2="620" y2="840"/>
+  <text x="400" y="860" text-anchor="middle" class="d">轮距 440</text>
+  <text x="400" y="790" text-anchor="middle" class="s">中央枢轴：Ø20 轴 + 2×6004-2RS</text>
+  <text x="400" y="810" text-anchor="middle" class="s">轴承座钢板 5 mm，双剪切；每侧M6固定</text>
+
+  <!-- RIGHT: side detail -->
+  <rect class="panel" x="750" y="95" width="810" height="840" rx="8"/>
+  <text x="770" y="122" class="h">侧视铰接细节</text>
+  <line class="ground" x1="780" y1="850" x2="1520" y2="850"/>
+  <rect class="frame" x="840" y="675" width="620" height="40"/>
+  <circle class="wheel" cx="1250" cy="787.5" r="62.5"/>
+  <circle class="wheel" cx="1250" cy="787.5" r="5" fill="#cfd8e3"/>
+  <!-- swing arm -->
+  <line class="arm" x1="1080" y1="715" x2="1250" y2="787.5"/>
+  <!-- coil-over -->
+  <polyline class="shock" points="1140,675 1120,700 1155,715 1115,730 1150,745 1185,760"/>
+  <!-- torque link -->
+  <line class="torque" x1="1160" y1="715" x2="1280" y2="787.5"/>
+  <!-- clevis plates -->
+  <rect class="plate" x="1050" y="670" width="8" height="90" rx="2"/>
+  <rect class="plate" x="1102" y="670" width="8" height="90" rx="2"/>
+  <rect class="plate" x="1220" y="740" width="8" height="90" rx="2"/>
+  <rect class="plate" x="1272" y="740" width="8" height="90" rx="2"/>
+  <!-- pins -->
+  <circle class="pin" cx="1080" cy="715" r="9"/>
+  <circle class="pin" cx="1250" cy="787.5" r="10"/>
+  <circle class="pin" cx="1140" cy="675" r="7"/>
+  <circle class="pin" cx="1185" cy="760" r="7"/>
+  <circle class="pin" cx="1160" cy="715" r="7"/>
+  <circle class="pin" cx="1280" cy="787.5" r="7"/>
+  <!-- labels -->
+  <line class="leader" x1="850" y1="640" x2="1070" y2="695"/>
+  <text x="780" y="635" class="s">车架端耳板（双剪切）</text>
+  <line class="leader" x1="1320" y1="720" x2="1265" y2="765"/>
+  <text x="1325" y="715" class="s">横梁端耳板（双剪切）</text>
+  <line class="leader" x1="1000" y1="760" x2="1040" y2="735"/>
+  <text x="930" y="775" class="s">中央摇臂 Ø20</text>
+  <line class="leader" x1="1200" y1="640" x2="1160" y2="690"/>
+  <text x="1205" y="635" class="s">避震上下耳板 Ø10销</text>
+  <line class="leader" x1="1360" y1="780" x2="1295" y2="785"/>
+  <text x="1365" y="775" class="s">M8扭矩拉杆/杆端</text>
+  <text x="1030" y="820" class="s">销轴：车架/横梁 Ø12，避震/拉杆 Ø10</text>
+  <text x="1030" y="840" class="s">耳板 5mm 6061，孔内青铜衬套；外侧平垫+尼龙锁紧螺母</text>
+
+  <!-- exploded pin detail -->
+  <rect class="panel" x="1270" y="300" width="270" height="300" rx="6"/>
+  <text x="1288" y="325" class="h">销轴节点（爆炸）</text>
+  <rect class="plate" x="1290" y="350" width="70" height="60" rx="5"/>
+  <text x="1325" y="345" text-anchor="middle" class="s">耳板A</text>
+  <circle class="bush" cx="1325" cy="380" r="14"/>
+  <text x="1370" y="385" class="s">青铜衬套</text>
+  <rect class="plate" x="1290" y="430" width="70" height="60" rx="5"/>
+  <text x="1325" y="425" text-anchor="middle" class="s">耳板B</text>
+  <circle class="bush" cx="1325" cy="460" r="14"/>
+  <line x1="1360" y1="380" x2="1490" y2="380" stroke="#ffd166" stroke-width="8" stroke-linecap="round"/>
+  <text x="1370" y="365" class="s">Ø12/Ø10 销轴</text>
+  <circle cx="1495" cy="380" r="12" fill="#cfd8e3"/>
+  <text x="1480" y="410" class="s">平垫+尼龙螺母</text>
+  <text x="1288" y="530" class="s">装配顺序：耳板A→衬套→杆端→衬套→耳板B</text>
+  <text x="1288" y="550" class="s">销轴涂防咬合剂；螺母锁紧后开口销/双螺母防松</text>
+  <text x="1288" y="570" class="s">禁止用普通螺栓替代销轴或单侧悬臂固定</text>
+</svg>
