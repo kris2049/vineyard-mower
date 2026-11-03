@@ -5,6 +5,9 @@ Vineyard chassis v0.11 - Fusion 360 API model generator.
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_model.py
 
+Window hygiene: each run closes any leftover Vineyard_Chassis / unnamed tabs,
+so Fusion always shows only the newest generated document.
+
 v0.11 changes:
   * Real drive wheels: 255 mm pneumatic tires (78 mm wide, 1.98 kg each),
     industrial clamp coupling on a 12 mm motor shaft. Track widened to 470 mm
@@ -233,7 +236,7 @@ def p2020(comp, name, p1, p2):
     return profile_body(comp, name, p1, p2, 20, 3, 3, 3.5, 5)
 
 
-def add_params():
+def add_params(design):
     values = [
         ("frame_length", "800 mm", "主框长"),
         ("frame_width", "380 mm", "主框宽"),
@@ -260,16 +263,30 @@ def add_params():
 
 
 def build():
+    # Window hygiene: close any leftover Vineyard_Chassis tabs (and unnamed
+    # scratch docs) from previous runs before creating the new one, so Fusion
+    # always shows only the newest generated document. Other user documents
+    # are left untouched.
+    stale = []
+    for d in app.documents:
+        if d.name == "无标题" or d.name.startswith("Vineyard_Chassis"):
+            stale.append((d, d.name))
+    for d, name in stale:
+        try:
+            d.close(False)
+        except Exception:
+            pass
     # New design document.
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
+    design = adsk.fusion.Design.cast(
+        doc.products.itemByProductType("DesignProductType"))
     try:
-        design = adsk.fusion.Design.cast(app.activeProduct)
         design.unitsManager.defaultLengthUnits = "mm"
     except Exception:
-        design = adsk.fusion.Design.cast(app.activeProduct)
+        pass
     global root
     root = design.rootComponent
-    warnings = add_params()
+    warnings = add_params(design)
 
     # ---- dimensions (mm) ----
     wheelbase, track = 600.0, 470.0
