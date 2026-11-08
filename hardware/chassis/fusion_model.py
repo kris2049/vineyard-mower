@@ -8,6 +8,14 @@ Run through CodexBridge:
 Window hygiene: each run closes any leftover Vineyard_Chassis / unnamed tabs,
 so Fusion always shows only the newest generated document.
 
+v0.12 changes:
+  * Wheel drive refined with a dedicated transmission shaft (传动轴):
+    motor 12 mm output shaft -> 梅花联轴器 (spider coupling) -> shaft -> 7201B-2RS P4
+    DB angular-contact pair -> wheel hub -> industrial clamp coupling. The
+    bearing cartridge (OD 44) passes through the rim centre bore (OD 50) into
+    the pneumatic tire hollow, so the wheel no longer hangs on the gearbox
+    output bearing. PPS pod shortened to 144 mm (motor 75 + gearbox 63 fit).
+    Shaft: 12 mm, 40Cr / stainless option documented in DESIGN.md.
 v0.11 changes:
   * Real drive wheels: 255 mm pneumatic tires (78 mm wide, 1.98 kg each),
     industrial clamp coupling on a 12 mm motor shaft. Track widened to 470 mm
@@ -296,14 +304,15 @@ def build():
     rail_top, rail_bot = rail_z + 20.0, rail_z - 20.0      # 206 / 166
     deck_z = 252.0                  # 2020 centerline -> 242..262
     tray_cz = 263.5                 # 3 mm tray -> 262..265, top face 265
-    pps_od, pod_in, pod_out = 67.0, 27.0, 177.0
+    pps_od, pod_in, pod_out = 67.0, 27.0, 171.0
     motor_od = 57.0
     wc = track / 2.0                # 235 wheel center
     tire_in = wc - wheel_w / 2.0    # 196
     tire_out = wc + wheel_w / 2.0   # 274
     rim_od, rim_id = 150.0, 50.0
-    hub_d, hub_len = 48.0, 60.0
-    coup_d, coup_len = 65.0, 35.0
+    hub_d, hub_len = 48.0, 32.0
+    coup_d, coup_len = 40.0, 24.0
+    shaft_d = 12.0                 # wheel shaft / motor shaft diameter
 
     # ---- 4040 frame ----
     frame = new_component("01_Frame_4040")
@@ -331,7 +340,7 @@ def build():
         for y in (-140, 140):
             p2020(deck, "立柱", (x, y, rail_top), (x, y, deck_z - 10))
 
-    # ---- wheels: pneumatic tire + rim + hub + clamp coupling + shaft ----
+    # ---- wheels: pneumatic tire + rim + hub + clamp coupling ----
     wheels = new_component("03_Wheels")
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
@@ -341,43 +350,85 @@ def build():
                  wheel_d, rim_od)
             tube(wheels, "轮辋盘_%s" % tag,
                  (x, s * 230, axle_z), (x, s * 240, axle_z), rim_od, rim_id)
-            cyl(wheels, "轮毂_%s" % tag,
-                (x, s * tire_in, axle_z),
-                (x, s * (tire_in + hub_len), axle_z), hub_d)
-            cyl(wheels, "抱紧联轴器_%s" % tag,
-                (x, s * 191, axle_z), (x, s * (191 + coup_len), axle_z),
-                coup_d)
-            for cy in (205, 212):
+            tube(wheels, "轮毂_%s" % tag,
+                 (x, s * 242, axle_z), (x, s * (242 + hub_len), axle_z),
+                 hub_d, shaft_d)
+            tube(wheels, "抱紧联轴器_%s" % tag,
+                 (x, s * 244, axle_z), (x, s * (244 + coup_len), axle_z),
+                 coup_d, shaft_d)
+            for cy in (250, 262):
                 cyl(wheels, "联轴器夹紧螺钉_%s" % tag,
-                    (x, s * cy, axle_z - 2), (x, s * cy, axle_z + 2), 5)
+                    (x + 9, s * cy, axle_z - 10), (x + 9, s * cy, axle_z + 10), 5)
 
-    # ---- motors / PPS pods ----
-    motors = new_component("04_Motors_PPS")
+    # ---- drive cartridge: jaw coupling + bearing pair + transmission shaft ----
+    drive = new_component("04_Drive_Cartridge")
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
             tag = "%s%s" % (rear, side)
-            # PPS shell: 150 mm long, OD 67, translucent
+            # bearing housing: from pod face (s*171) through the rim bore (OD 44 < 50)
+            tube(drive, "轴承座_%s" % tag,
+                 (x, s * 171, axle_z), (x, s * 242, axle_z), 44, 32)
+            tube(drive, "轴承座法兰_%s" % tag,
+                 (x, s * 171, axle_z), (x, s * 176, axle_z), 76, 44)
+            # elastic jaw coupling: hub A on motor shaft, spider, hub B on wheel shaft
+            tube(drive, "梅花联轴器毂A_%s" % tag,
+                 (x, s * 171, axle_z), (x, s * 191, axle_z), 25, shaft_d)
+            cyl(drive, "梅花弹性体_%s" % tag,
+                (x, s * 191, axle_z), (x, s * 196, axle_z), 25, 0.7)
+            tube(drive, "梅花联轴器毂B_%s" % tag,
+                 (x, s * 196, axle_z), (x, s * 208, axle_z), 25, shaft_d)
+            for cy in (181, 202):
+                cyl(drive, "联轴器夹紧螺钉_%s" % tag,
+                    (x + 9, s * cy, axle_z - 12.5),
+                    (x + 9, s * cy, axle_z + 12.5), 4)
+            # M12 locknut, DB angular-contact pair (7201B-2RS P4), seal cap
+            tube(drive, "M12锁紧螺母_%s" % tag,
+                 (x, s * 208, axle_z), (x, s * 214, axle_z), 18, shaft_d)
+            tube(drive, "7201B_外侧_%s" % tag,
+                 (x, s * 214, axle_z), (x, s * 224, axle_z), 32, shaft_d)
+            tube(drive, "7201B_内侧_%s" % tag,
+                 (x, s * 224, axle_z), (x, s * 234, axle_z), 32, shaft_d)
+            tube(drive, "端盖油封_%s" % tag,
+                 (x, s * 237, axle_z), (x, s * 242, axle_z), 32, 16)
+            # transmission shaft: coupling zone, shoulder, wheel-hub zone
+            cyl(drive, "传动轴_%s" % tag,
+                (x, s * 196, axle_z), (x, s * 234, axle_z), shaft_d)
+            cyl(drive, "传动轴肩_%s" % tag,
+                (x, s * 234, axle_z), (x, s * 237, axle_z), 16)
+            cyl(drive, "传动轴端_%s" % tag,
+                (x, s * 237, axle_z), (x, s * 274, axle_z), shaft_d)
+            # flange bolts into the pod end plate (BCD 50, M5)
+            for dy, dz in ((31.5, 0), (-31.5, 0), (0, 31.5), (0, -31.5)):
+                cyl(drive, "法兰螺栓_%s" % tag,
+                    (x + dy, s * 168, axle_z + dz), (x + dy, s * 177, axle_z + dz), 5)
+
+    # ---- motors / PPS pods ----
+    motors = new_component("05_Motors_PPS")
+    for x, rear in ((-300, "后"), (300, "前")):
+        for s, side in ((-1, "L"), (1, "R")):
+            tag = "%s%s" % (rear, side)
+            # PPS shell: 144 mm long, OD 67, translucent
             cyl(motors, "PPS_%s" % tag,
                 (x, s * pod_in, axle_z), (x, s * pod_out, axle_z),
                 pps_od, 0.32)
             cyl(motors, "PPS抱箍_%s_a" % tag,
                 (x, s * 33, axle_z), (x, s * 45, axle_z), pps_od + 8)
             cyl(motors, "PPS抱箍_%s_b" % tag,
-                (x, s * 165, axle_z), (x, s * 177, axle_z), pps_od + 8)
+                (x, s * 155, axle_z), (x, s * 167, axle_z), pps_od + 8)
             cyl(motors, "减速器_%s" % tag,
-                (x, s * 114, axle_z), (x, s * pod_out, axle_z), motor_od)
+                (x, s * 108, axle_z), (x, s * pod_out, axle_z), motor_od)
             cyl(motors, "电机体_%s" % tag,
-                (x, s * 39, axle_z), (x, s * 114, axle_z), motor_od)
+                (x, s * 33, axle_z), (x, s * 108, axle_z), motor_od)
             cyl(motors, "电机端盖_%s" % tag,
-                (x, s * 34, axle_z), (x, s * 39, axle_z), pps_od)
+                (x, s * 28, axle_z), (x, s * 33, axle_z), pps_od)
             cyl(motors, "输出轴端板_%s" % tag,
-                (x, s * 173, axle_z), (x, s * pod_out, axle_z), pps_od)
-            # 12 mm output shaft from gearbox face to the clamp coupling
+                (x, s * 167, axle_z), (x, s * pod_out, axle_z), 74)
+            # 12 mm output shaft, 20 mm long, enters the jaw coupling hub A
             cyl(motors, "输出轴_%s" % tag,
-                (x, s * pod_out, axle_z), (x, s * 191, axle_z), 12)
+                (x, s * pod_out, axle_z), (x, s * 191, axle_z), shaft_d)
 
     # ---- front walking beam and passive suspension ----
-    susp = new_component("05_Front_Suspension")
+    susp = new_component("06_Front_Suspension")
 
     def pin_kit(tag, x, z, yc, half_len, dia):
         for sy in (-1, 1):
@@ -441,7 +492,7 @@ def build():
             (250, s * 22, 126.6), (250, s * 22, 136.6), 16)
 
     # ---- rear fixed axle ----
-    rear = new_component("06_Rear_Fixed_Axle")
+    rear = new_component("07_Rear_Fixed_Axle")
     box(rear, "后固定横梁", 30, 300, 30, -300, 0, axle_z)
     box(rear, "后桥中支座", 50, 50, 23.5, -300, 0, 154.25)
     for zlo, zhi in ((136, 144), (162, 174)):
@@ -450,13 +501,13 @@ def build():
                 (-300, sy * 12, zlo), (-300, sy * 12, zhi), 10)
 
     # ---- battery: flat pack in a 2020 perimeter frame on the rear of the tray ----
-    battery = new_component("07_Battery")
+    battery = new_component("08_Battery")
     box(battery, "电池包_24V", 180, 160, 80, -180, 0, 305)
     box(battery, "电池箱盖", 180, 160, 3, -180, 0, 346.5)
     box(battery, "电池熔断器", 20, 30, 25, -88, 0, 285)
 
     # ---- electronics ----
-    elec = new_component("08_Electronics")
+    elec = new_component("09_Electronics")
     box(elec, "电控盒", 180, 200, 80, 30, 60, 305)
     for bx, by in ((-220, -55), (220, -55), (-220, 55), (220, 55)):
         box(elec, "行走驱动板", 140, 100, 40, bx, by, 242)
@@ -464,7 +515,7 @@ def build():
     cyl(elec, "急停按钮", (-260, 140, 265), (-260, 140, 295), 30)
 
     # ---- trays and battery cradle ----
-    mounts = new_component("09_Mounts")
+    mounts = new_component("10_Mounts")
     box(mounts, "电控托盘_3mm", 620, 320, 3, 0, 0, tray_cz)
     # battery: simple euro-profile perimeter frame on the tray, pack sits inside
     for x in (-280, -80):
@@ -473,7 +524,7 @@ def build():
         p2020(mounts, "电池框横梁", (-260, y, 275), (-100, y, 275))
 
     # ---- visible connection brackets and fasteners ----
-    cons = new_component("10_Connectors")
+    cons = new_component("11_Connectors")
     # Tapped-end connections: cross members threaded M8, through-bolted from
     # the side-rail slot. No corner brackets needed at these end joints.
     for x in (-380, -300, 180, 300, 380):
