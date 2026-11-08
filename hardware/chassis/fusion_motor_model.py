@@ -6,10 +6,9 @@ Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_motor_model.py
 
 Builds ONE detailed motor along +Y (output shaft pointing +Y), with:
-  * output shaft 12 x 22 mm (face to tip) + 4 x 15 key
-  * gearhead front flange 57 x 8 mm with 4x M5 holes on BCD 46
-  * gearbox body 55 mm (flange + body = 63 mm), silver connector ring
-  * motor body 57 mm x 75 mm, rear end cap 8 mm
+  * output shaft 12 x 22 mm (face to tip), key 4 x 15 at the shaft tip
+  * gearbox 57 mm x 63 mm, one piece incl. its front face with 4x M5 on BCD 46
+  * motor body 57 mm x 75 mm, one piece incl. its rear cap
 """
 
 import math
@@ -124,33 +123,20 @@ def build():
     m = occ.component
     m.name = "行走电机_24V100W"
 
-    # ---- output shaft + key (22 mm from the gearhead face to the tip) ----
-    paint(cyl(m, "输出轴_Ø12x22", (0, 28, 0), (0, 50, 0), 12), "不锈钢，抛光")
-    paint(box(m, "平键_4x15", 4, 15, 4, 0, 37.5, 8), "钢")
+    # ---- output shaft + key at the shaft tip ----
+    paint(cyl(m, "输出轴_Ø12x22", (0, 20, 0), (0, 42, 0), 12), "不锈钢，抛光")
+    paint(box(m, "平键_4x15", 4, 15, 4, 0, 34.5, 8), "钢")
 
-    # ---- gearhead front flange: 57 x 8 (face the shaft sticks out of) ----
-    paint(cyl(m, "前端法兰_Ø57x8", (0, 20, 0), (0, 28, 0), 57), "铝")
+    # ---- gearbox: 63 mm, one piece including its front mounting face ----
+    paint(cyl(m, "减速器_Ø57x63", (0, 20, 0), (0, 83, 0), 57),
+          "钢，油漆面层，深灰")
     for dx, dz in ((23, 0), (-23, 0), (0, 23), (0, -23)):
         paint(cyl(m, "M5安装孔", (dx, 20, dz), (dx, 28, dz), 5.2),
               "塑料，不透明的黑色")
 
-    # ---- gearbox body: flange 8 + body 55 = 63 mm total ----
-    paint(cyl(m, "减速器体_Ø57", (0, 28, 0), (0, 83, 0), 57),
+    # ---- motor body: 75 mm, one piece including its rear cap ----
+    paint(cyl(m, "电机本体_Ø57x75", (0, 83, 0), (0, 158, 0), 57),
           "钢，油漆面层，深灰")
-
-    # ---- metallic silver connector between gearbox and motor body ----
-    paint(cyl(m, "银色连接环_Ø59x5", (0, 83, 0), (0, 88, 0), 59), "铝")
-
-    # ---- motor body: 57 mm, 75 mm long ----
-    paint(cyl(m, "电机体_Ø57", (0, 88, 0), (0, 163, 0), 57),
-          "钢，油漆面层，深灰")
-
-    # ---- rear end cap, same thickness as the front flange ----
-    paint(cyl(m, "电机后盖_Ø57x8", (0, 163, 0), (0, 171, 0), 57),
-          "钢，油漆面层，深灰")
-    for dx, dz in ((20, 0), (-20, 0), (0, 20), (0, -20)):
-        paint(cyl(m, "后盖螺钉", (dx, 165, dz), (dx, 168, dz), 4),
-              "钢，镀锌")
 
     try:
         app.activeViewport.fit()
