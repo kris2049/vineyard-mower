@@ -66,6 +66,10 @@ MM = 0.1
 app = adsk.core.Application.get()
 ui = app.userInterface
 
+# WHEELS_VISIBLE = False skips the whole 03_Wheels component, useful when
+# inspecting the drive cartridge / motor mounting without wheels in the way.
+WHEELS_VISIBLE = True
+
 
 def V(x, y, z):
     return adsk.core.Vector3D.create(x * MM, y * MM, z * MM)
@@ -358,24 +362,26 @@ def build():
             p2020(deck, "立柱", (x, y, rail_top), (x, y, deck_z - 10))
 
     # ---- wheels: pneumatic tire + rim + hub + clamp coupling ----
-    wheels = new_component("03_Wheels")
-    for x, rear in ((-300, "后"), (300, "前")):
-        for s, side in ((-1, "L"), (1, "R")):
-            tag = "%s%s" % (rear, side)
-            tube(wheels, "轮胎_%s" % tag,
-                 (x, s * tire_in, axle_z), (x, s * tire_out, axle_z),
-                 wheel_d, rim_od)
-            tube(wheels, "轮辋盘_%s" % tag,
-                 (x, s * 230, axle_z), (x, s * 240, axle_z), rim_od, rim_id)
-            tube(wheels, "轮毂_%s" % tag,
-                 (x, s * 242, axle_z), (x, s * (242 + hub_len), axle_z),
-                 hub_d, shaft_d)
-            tube(wheels, "抱紧联轴器_%s" % tag,
-                 (x, s * 244, axle_z), (x, s * (244 + coup_len), axle_z),
-                 coup_d, shaft_d)
-            for cy in (250, 262):
-                cyl(wheels, "联轴器夹紧螺钉_%s" % tag,
-                    (x + 9, s * cy, axle_z - 10), (x + 9, s * cy, axle_z + 10), 5)
+    if WHEELS_VISIBLE:
+        wheels = new_component("03_Wheels")
+        for x, rear in ((-300, "后"), (300, "前")):
+            for s, side in ((-1, "L"), (1, "R")):
+                tag = "%s%s" % (rear, side)
+                tube(wheels, "轮胎_%s" % tag,
+                     (x, s * tire_in, axle_z), (x, s * tire_out, axle_z),
+                     wheel_d, rim_od)
+                tube(wheels, "轮辋盘_%s" % tag,
+                     (x, s * 230, axle_z), (x, s * 240, axle_z), rim_od, rim_id)
+                tube(wheels, "轮毂_%s" % tag,
+                     (x, s * 242, axle_z), (x, s * (242 + hub_len), axle_z),
+                     hub_d, shaft_d)
+                tube(wheels, "抱紧联轴器_%s" % tag,
+                     (x, s * 244, axle_z), (x, s * (244 + coup_len), axle_z),
+                     coup_d, shaft_d)
+                for cy in (250, 262):
+                    cyl(wheels, "联轴器夹紧螺钉_%s" % tag,
+                        (x + 9, s * cy, axle_z - 10),
+                        (x + 9, s * cy, axle_z + 10), 5)
 
     # ---- drive cartridge: coupling + bearing pair + transmission shaft ----
     drive = new_component("04_Drive_Cartridge")
