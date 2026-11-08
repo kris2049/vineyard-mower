@@ -95,6 +95,33 @@ def move_body(comp, body, matrix):
     comp.features.moveFeatures.add(move_input)
 
 
+_MATERIAL_CACHE = {}
+
+
+def mat(name):
+    """Find a Fusion physical material by name (cached)."""
+    if name in _MATERIAL_CACHE:
+        return _MATERIAL_CACHE[name]
+    found = None
+    for lib in app.materialLibraries:
+        m = lib.materials.itemByName(name)
+        if m:
+            found = m
+            break
+    _MATERIAL_CACHE[name] = found
+    return found
+
+
+def paint(body, name):
+    """Assign a physical material (visual color) to a body; safe no-op if missing."""
+    m = mat(name)
+    if m is not None:
+        try:
+            body.material = m
+        except Exception:
+            pass
+
+
 def box(comp, name, sx, sy, sz, cx, cy, cz):
     """Axis-aligned box, dimensions/position in mm, cz is center height."""
     sk = comp.sketches.add(comp.xYConstructionPlane)
@@ -305,6 +332,33 @@ def build():
             d.close(False)
         except Exception:
             pass
+
+    def apply_finishes():
+        """Post-pass: paint bodies by name so each part is recognizable."""
+        rules = [
+            (("侧梁", "端梁", "轴位横梁", "前悬臂支点横梁", "平台纵梁", "平台横梁",
+              "立柱", "电池框", "中央摇臂", "前摇摆横梁", "后固定横梁",
+              "电控托盘"), "铝 6061"),
+            (("枢轴耳板", "摇臂车架耳板", "摇臂横梁耳板", "避震上耳板", "避震下耳板",
+              "拉杆上耳板", "拉杆下耳板", "后桥中支座", "前保险杠", "后保险杠",
+              "保险杠臂", "M8扭矩拉杆", "扭矩拉杆杆端"), "钢"),
+            (("线圈避震", "急停按钮"), "钢，油漆面层，红色"),
+            (("电池包", "电池箱盖", "电控盒", "IMU"), "塑料，不透明的黑色"),
+            (("电控托盘",), "铝 6061"),
+            (("M8端攻丝螺栓", "立柱M6", "平台M6", "托盘螺栓", "电池框角螺栓",
+              "电池框固定螺栓", "枢轴耳板螺栓", "摇臂耳板螺栓", "悬挂耳板螺栓",
+              "后支座螺栓", "法兰梁螺栓"), "钢，镀锌"),
+            (("青铜衬套",), "青铜，铸造"),
+            (("R形销",), "钢，镀锌"),
+        ]
+        for i in range(root.occurrences.count):
+            comp = root.occurrences.item(i).component
+            for b in comp.bRepBodies:
+                for keys, mname in rules:
+                    if any(b.name.startswith(k) for k in keys):
+                        paint(b, mname)
+                        break
+
     # New design document.
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     design = adsk.fusion.Design.cast(
@@ -367,17 +421,18 @@ def build():
         for x, rear in ((-300, "后"), (300, "前")):
             for s, side in ((-1, "L"), (1, "R")):
                 tag = "%s%s" % (rear, side)
-                tube(wheels, "轮胎_%s" % tag,
+                paint(tube(wheels, "轮胎_%s" % tag,
                      (x, s * tire_in, axle_z), (x, s * tire_out, axle_z),
-                     wheel_d, rim_od)
-                tube(wheels, "轮辋盘_%s" % tag,
+                     wheel_d, rim_od), "橡胶，黑色")
+                paint(tube(wheels, "轮辋盘_%s" % tag,
                      (x, s * 230, axle_z), (x, s * 240, axle_z), rim_od, rim_id)
-                tube(wheels, "轮毂_%s" % tag,
+                     , "铝 6061")
+                paint(tube(wheels, "轮毂_%s" % tag,
                      (x, s * 242, axle_z), (x, s * (242 + hub_len), axle_z),
-                     hub_d, shaft_d)
-                tube(wheels, "抱紧联轴器_%s" % tag,
+                     hub_d, shaft_d), "铝 7075")
+                paint(tube(wheels, "抱紧联轴器_%s" % tag,
                      (x, s * 244, axle_z), (x, s * (244 + coup_len), axle_z),
-                     coup_d, shaft_d)
+                     coup_d, shaft_d), "不锈钢，拉丝")
                 for cy in (250, 262):
                     cyl(wheels, "联轴器夹紧螺钉_%s" % tag,
                         (x + 9, s * cy, axle_z - 10),
@@ -389,58 +444,85 @@ def build():
         for s, side in ((-1, "L"), (1, "R")):
             tag = "%s%s" % (rear, side)
             # bearing housing: from the beam tip (s*174) through the rim bore (OD 44 < 50)
-            tube(drive, "轴承座_%s" % tag,
-                 (x, s * 174, axle_z), (x, s * 242, axle_z), 44, 32)
+            paint(tube(drive, "轴承座_%s" % tag,
+                 (x, s * 174, axle_z), (x, s * 242, axle_z), 44, 32), "钢")
             # mounting flange welded to the housing, bolted to the beam end face
-            tube(drive, "轴承座法兰_%s" % tag,
-                 (x, s * 174, axle_z), (x, s * 182, axle_z), 72, 44)
+            paint(tube(drive, "轴承座法兰_%s" % tag,
+                 (x, s * 174, axle_z), (x, s * 182, axle_z), 72, 44), "钢")
+            paint(tube(drive, "焊缝_%s" % tag,
+                 (x, s * 178, axle_z), (x, s * 182, axle_z), 50, 44), "钢，镀锌")
             for bx in (x - 15, x + 15):
                 cyl(drive, "法兰梁螺栓_%s" % tag,
                     (bx, s * 171, 83), (bx, s * 182, 83), 10)
             # elastic jaw coupling: hub A on motor shaft, spider, hub B on wheel shaft
-            tube(drive, "梅花联轴器毂A_%s" % tag,
-                 (x, s * 174, axle_z), (x, s * 194, axle_z), 25, shaft_d)
-            cyl(drive, "梅花弹性体_%s" % tag,
-                (x, s * 194, axle_z), (x, s * 199, axle_z), 25, 0.7)
-            tube(drive, "梅花联轴器毂B_%s" % tag,
-                 (x, s * 199, axle_z), (x, s * 211, axle_z), 25, shaft_d)
+            paint(tube(drive, "梅花联轴器毂A_%s" % tag,
+                 (x, s * 174, axle_z), (x, s * 194, axle_z), 25, shaft_d),
+                  "铝，蓝色阳极电镀")
+            paint(cyl(drive, "梅花弹性体_%s" % tag,
+                (x, s * 194, axle_z), (x, s * 199, axle_z), 25, 0.7), "铜，合金")
+            for i in range(6):
+                ang = i * math.pi / 3.0
+                cyl(drive, "梅花弹性体齿_%s" % tag,
+                    (x + 8.5 * math.cos(ang), s * 194, axle_z + 8.5 * math.sin(ang)),
+                    (x + 8.5 * math.cos(ang), s * 199, axle_z + 8.5 * math.sin(ang)),
+                    5)
+            paint(tube(drive, "梅花联轴器毂B_%s" % tag,
+                 (x, s * 199, axle_z), (x, s * 211, axle_z), 25, shaft_d),
+                  "铝，蓝色阳极电镀")
             for cy in (184, 205):
                 cyl(drive, "联轴器夹紧螺钉_%s" % tag,
                     (x + 9, s * cy, axle_z - 12.5),
                     (x + 9, s * cy, axle_z + 12.5), 4)
             # M12 locknut, DB angular-contact pair (7201B-2RS P4), seal cap
-            tube(drive, "M12锁紧螺母_%s" % tag,
-                 (x, s * 211, axle_z), (x, s * 217, axle_z), 18, shaft_d)
-            tube(drive, "7201B_外侧_%s" % tag,
-                 (x, s * 214, axle_z), (x, s * 224, axle_z), 32, shaft_d)
-            tube(drive, "7201B_内侧_%s" % tag,
-                 (x, s * 224, axle_z), (x, s * 234, axle_z), 32, shaft_d)
-            tube(drive, "端盖油封_%s" % tag,
-                 (x, s * 237, axle_z), (x, s * 242, axle_z), 32, 16)
+            paint(tube(drive, "M12锁紧螺母_%s" % tag,
+                 (x, s * 211, axle_z), (x, s * 217, axle_z), 18, shaft_d),
+                  "钢，镀锌")
+            paint(tube(drive, "7201B_外侧_%s" % tag,
+                 (x, s * 214, axle_z), (x, s * 224, axle_z), 32, shaft_d),
+                  "不锈钢，拉丝")
+            paint(tube(drive, "7201B_内侧_%s" % tag,
+                 (x, s * 224, axle_z), (x, s * 234, axle_z), 32, shaft_d),
+                  "不锈钢，拉丝")
+            paint(tube(drive, "端盖油封_%s" % tag,
+                 (x, s * 237, axle_z), (x, s * 242, axle_z), 32, 16), "橡胶，黑色")
             # transmission shaft: coupling zone, shoulder, wheel-hub zone
-            cyl(drive, "传动轴_%s" % tag,
-                (x, s * 199, axle_z), (x, s * 234, axle_z), shaft_d)
-            cyl(drive, "传动轴肩_%s" % tag,
-                (x, s * 234, axle_z), (x, s * 237, axle_z), 16)
-            cyl(drive, "传动轴端_%s" % tag,
-                (x, s * 237, axle_z), (x, s * 274, axle_z), shaft_d)
+            paint(cyl(drive, "传动轴_%s" % tag,
+                (x, s * 199, axle_z), (x, s * 234, axle_z), shaft_d),
+                  "不锈钢，抛光")
+            paint(cyl(drive, "传动轴肩_%s" % tag,
+                (x, s * 234, axle_z), (x, s * 237, axle_z), 16), "不锈钢，抛光")
+            paint(cyl(drive, "传动轴端_%s" % tag,
+                (x, s * 237, axle_z), (x, s * 274, axle_z), shaft_d),
+                  "不锈钢，抛光")
     # ---- motors: face-mounted on the bearing flange plate (no pods) ----
     motors = new_component("05_Motors_FaceMounted")
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
             tag = "%s%s" % (rear, side)
             # gearbox (63 mm, face side) + motor body (75 mm) cantilever inboard
-            cyl(motors, "减速器_%s" % tag,
-                (x, s * 111, axle_z), (x, s * 174, axle_z), motor_od)
-            cyl(motors, "电机体_%s" % tag,
-                (x, s * 36, axle_z), (x, s * 111, axle_z), motor_od)
+            paint(cyl(motors, "减速器_%s" % tag,
+                (x, s * 111, axle_z), (x, s * 169, axle_z), motor_od), "铝")
+            paint(cyl(motors, "减速器前端法兰_%s" % tag,
+                (x, s * 169, axle_z), (x, s * 174, axle_z), 62), "铝")
+            paint(cyl(motors, "电机体_%s" % tag,
+                (x, s * 44, axle_z), (x, s * 111, axle_z), motor_od),
+                  "钢，油漆面层，深灰")
+            paint(cyl(motors, "电机后盖_%s" % tag,
+                (x, s * 36, axle_z), (x, s * 44, axle_z), motor_od), "铝")
+            paint(box(motors, "电机接线盒_%s" % tag, 44, 40, 32, 300, s * 70, 172),
+                  "塑料，不透明的黑色")
             # 4x M5 from the wheel side through the flange plate into the motor face
             for dy, dz in ((23, 0), (-23, 0), (0, 23), (0, -23)):
-                cyl(motors, "电机安装螺栓_%s" % tag,
-                    (x + dy, s * 168, axle_z + dz), (x + dy, s * 188, axle_z + dz), 5)
+                paint(cyl(motors, "电机安装螺栓_%s" % tag,
+                    (x + dy, s * 168, axle_z + dz), (x + dy, s * 182, axle_z + dz), 5),
+                      "钢，镀锌")
+                paint(cyl(motors, "电机安装螺栓头_%s" % tag,
+                    (x + dy, s * 182, axle_z + dz), (x + dy, s * 188, axle_z + dz), 9),
+                      "钢，镀锌")
             # 12 mm output shaft, 20 mm long, enters the coupling hub A
-            cyl(motors, "输出轴_%s" % tag,
-                (x, s * 174, axle_z), (x, s * 194, axle_z), shaft_d)
+            paint(cyl(motors, "输出轴_%s" % tag,
+                (x, s * 174, axle_z), (x, s * 194, axle_z), shaft_d),
+                  "不锈钢，抛光")
 
     # ---- front walking beam and passive suspension ----
     susp = new_component("06_Front_Suspension")
@@ -590,6 +672,7 @@ def build():
         app.activeViewport.fit()
     except Exception:
         pass
+    apply_finishes()
 
     return {
         "document": doc.name,
