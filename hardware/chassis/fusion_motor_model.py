@@ -123,9 +123,9 @@ def build():
     m = occ.component
     m.name = "行走电机_24V100W"
 
-    # ---- output shaft + key at the shaft tip ----
-    paint(cyl(m, "输出轴_Ø12x22", (0, 20, 0), (0, 42, 0), 12), "不锈钢，抛光")
-    paint(box(m, "平键_4x15", 4, 15, 4, 0, 34.5, 8), "钢")
+    # ---- output shaft: sticks OUT of the mounting face (toward -Y) ----
+    paint(cyl(m, "输出轴_Ø12x22", (0, 20, 0), (0, -2, 0), 12), "不锈钢，抛光")
+    paint(box(m, "平键_4x15", 4, 15, 4, 0, 5.5, 8), "钢")
 
     # ---- gearbox: 63 mm, one piece including its front mounting face ----
     paint(cyl(m, "减速器_Ø57x63", (0, 20, 0), (0, 83, 0), 57),
