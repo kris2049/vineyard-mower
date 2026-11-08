@@ -129,36 +129,41 @@ def build():
     paint(cyl(m, "输出轴_Ø12x20", (0, 0, 0), (0, 20, 0), 12), "不锈钢，抛光")
     paint(box(m, "平键_4x15", 4, 15, 4, 0, 9.5, 8), "钢")
 
-    # ---- gearhead front flange: 62 x 5, 4x M5 holes on BCD 46 ----
-    paint(cyl(m, "前端法兰_Ø62x5", (0, 20, 0), (0, 25, 0), 62), "铝")
+    # ---- gearhead front flange: 62 x 8, same thickness as the rear cap ----
+    paint(cyl(m, "前端法兰_Ø62x8", (0, 20, 0), (0, 28, 0), 62), "铝")
     for dx, dz in ((23, 0), (-23, 0), (0, 23), (0, -23)):
-        paint(cyl(m, "M5安装孔", (dx, 20, dz), (dx, 25, dz), 5.2),
+        paint(cyl(m, "M5安装孔", (dx, 20, dz), (dx, 28, dz), 5.2),
               "塑料，不透明的黑色")
 
-    # ---- gearbox: 57 mm body, 63 mm long, with two ring ribs ----
-    paint(cyl(m, "减速器体_Ø57", (0, 25, 0), (0, 83, 0), 57), "铝")
-    paint(cyl(m, "减速器加强环_1", (0, 40, 0), (0, 44, 0), 59), "铝")
-    paint(cyl(m, "减速器加强环_2", (0, 70, 0), (0, 74, 0), 59), "铝")
-
-    # ---- motor body: 57 mm, 75 mm long, 8 cooling fins ----
-    paint(cyl(m, "电机体_Ø57", (0, 88, 0), (0, 155, 0), 57),
+    # ---- gearbox: 57 mm, same color as the motor body ----
+    paint(cyl(m, "减速器体_Ø57", (0, 28, 0), (0, 85, 0), 57),
           "钢，油漆面层，深灰")
-    for i in range(8):
-        ang = i * math.pi / 4.0
-        paint(box(m, "散热鳍",
-                  4, 55, 12,
-                  30.5 * math.cos(ang), 122, 30.5 * math.sin(ang)),
-              "钢，油漆面层，深灰")
 
-    # ---- rear end cap + junction box + cable gland ----
-    paint(cyl(m, "电机后盖_Ø57x8", (0, 155, 0), (0, 163, 0), 57), "铝")
+    # ---- metallic silver connector between gearbox and motor body ----
+    paint(cyl(m, "银色连接环_Ø59x5", (0, 85, 0), (0, 90, 0), 59), "铝")
+
+    # ---- motor body: 57 mm, 75 mm long ----
+    paint(cyl(m, "电机体_Ø57", (0, 90, 0), (0, 154, 0), 57),
+          "钢，油漆面层，深灰")
+
+    # ---- rear end cap (same color as the motor) + junction box ----
+    paint(cyl(m, "电机后盖_Ø57x8", (0, 154, 0), (0, 162, 0), 57),
+          "钢，油漆面层，深灰")
     for dx, dz in ((20, 0), (-20, 0), (0, 20), (0, -20)):
-        paint(cyl(m, "后盖螺钉", (dx, 157, dz), (dx, 160, dz), 4),
+        paint(cyl(m, "后盖螺钉", (dx, 156, dz), (dx, 159, dz), 4),
               "钢，镀锌")
-    paint(box(m, "接线盒", 44, 40, 32, 0, 120, 52.5),
+    paint(box(m, "接线盒", 44, 40, 32, 0, 122, 52.5),
           "塑料，不透明的黑色")
-    paint(cyl(m, "电缆接头", (0, 142, 52.5), (0, 152, 52.5), 12),
+
+    # ---- black rubber cable on the rear cap, wrapping three wires ----
+    paint(cyl(m, "橡胶电缆_Ø8", (0, 158, -28.5), (0, 158, -62), 8),
+          "橡胶，黑色")
+    paint(cyl(m, "线芯_红", (0, 158, -62), (-8, 158, -88), 2.6),
+          "钢，油漆面层，红色")
+    paint(cyl(m, "线芯_黑", (0, 158, -62), (0, 158, -90), 2.6),
           "塑料，不透明的黑色")
+    paint(cyl(m, "线芯_蓝", (0, 158, -62), (8, 158, -88), 2.6),
+          "钢，油漆面层，蓝色")
 
     try:
         app.activeViewport.fit()
