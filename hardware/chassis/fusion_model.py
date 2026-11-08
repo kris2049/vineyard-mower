@@ -8,6 +8,14 @@ Run through CodexBridge:
 Window hygiene: each run closes any leftover Vineyard_Chassis / unnamed tabs,
 so Fusion always shows only the newest generated document.
 
+v0.13 changes:
+  * Bearing cartridge now anchors to the chassis beam, not the PPS pod end
+    plate: the housing (OD 44) passes through a 90 mm flange plate welded to
+    it, and the flange is bolted to the beam END FACE with 2x M10. Beams are
+    extended to +/-174 so their tips protrude past the pod (face at 171).
+    Radial wheel load path: wheel -> shaft -> 7201B pair -> housing -> flange
+    -> M10 bolts -> beam -> frame. The motor shaft and PPS pod only carry
+    torque/their own weight.
 v0.12 changes:
   * Wheel drive refined with a dedicated transmission shaft (传动轴):
     motor 12 mm output shaft -> 梅花联轴器 (spider coupling) -> shaft -> 7201B-2RS P4
@@ -365,11 +373,15 @@ def build():
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
             tag = "%s%s" % (rear, side)
-            # bearing housing: from pod face (s*171) through the rim bore (OD 44 < 50)
+            # bearing housing: from the beam tip (s*174) through the rim bore (OD 44 < 50)
             tube(drive, "轴承座_%s" % tag,
-                 (x, s * 171, axle_z), (x, s * 242, axle_z), 44, 32)
+                 (x, s * 174, axle_z), (x, s * 242, axle_z), 44, 32)
+            # mounting flange welded to the housing, bolted to the beam end face
             tube(drive, "轴承座法兰_%s" % tag,
-                 (x, s * 171, axle_z), (x, s * 176, axle_z), 76, 44)
+                 (x, s * 174, axle_z), (x, s * 182, axle_z), 72, 44)
+            for bx in (x - 15, x + 15):
+                cyl(drive, "法兰梁螺栓_%s" % tag,
+                    (bx, s * 171, axle_z), (bx, s * 182, axle_z), 10)
             # elastic jaw coupling: hub A on motor shaft, spider, hub B on wheel shaft
             tube(drive, "梅花联轴器毂A_%s" % tag,
                  (x, s * 171, axle_z), (x, s * 191, axle_z), 25, shaft_d)
@@ -398,9 +410,6 @@ def build():
             cyl(drive, "传动轴端_%s" % tag,
                 (x, s * 237, axle_z), (x, s * 274, axle_z), shaft_d)
             # flange bolts into the pod end plate (BCD 50, M5)
-            for dy, dz in ((31.5, 0), (-31.5, 0), (0, 31.5), (0, -31.5)):
-                cyl(drive, "法兰螺栓_%s" % tag,
-                    (x + dy, s * 168, axle_z + dz), (x + dy, s * 177, axle_z + dz), 5)
 
     # ---- motors / PPS pods ----
     motors = new_component("05_Motors_PPS")
@@ -422,7 +431,7 @@ def build():
             cyl(motors, "电机端盖_%s" % tag,
                 (x, s * 28, axle_z), (x, s * 33, axle_z), pps_od)
             cyl(motors, "输出轴端板_%s" % tag,
-                (x, s * 167, axle_z), (x, s * pod_out, axle_z), 74)
+                (x, s * 167, axle_z), (x, s * pod_out, axle_z), pps_od)
             # 12 mm output shaft, 20 mm long, enters the jaw coupling hub A
             cyl(motors, "输出轴_%s" % tag,
                 (x, s * pod_out, axle_z), (x, s * 191, axle_z), shaft_d)
@@ -440,7 +449,7 @@ def build():
                 (x, yc + sy * half_len, z + 8), 3)
 
     # walking beam: solid bar under the front axle crossbar
-    box(susp, "前摇摆横梁", 50, 300, 30, 300, 0, axle_z)
+    box(susp, "前摇摆横梁", 50, 348, 30, 300, 0, axle_z)
     # pivot lugs bolted under the axle crossbar, pin through the beam
     box(susp, "枢轴耳板_前", 8, 34, 38.5, 292, 0, 146.75)
     box(susp, "枢轴耳板_后", 8, 34, 38.5, 308, 0, 146.75)
@@ -493,7 +502,7 @@ def build():
 
     # ---- rear fixed axle ----
     rear = new_component("07_Rear_Fixed_Axle")
-    box(rear, "后固定横梁", 30, 300, 30, -300, 0, axle_z)
+    box(rear, "后固定横梁", 30, 348, 30, -300, 0, axle_z)
     box(rear, "后桥中支座", 50, 50, 23.5, -300, 0, 154.25)
     for zlo, zhi in ((136, 144), (162, 174)):
         for sy in (-1, 1):
