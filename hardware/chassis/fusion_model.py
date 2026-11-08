@@ -8,14 +8,15 @@ Run through CodexBridge:
 Window hygiene: each run closes any leftover Vineyard_Chassis / unnamed tabs,
 so Fusion always shows only the newest generated document.
 
-v0.14 changes:
-  * 4040 frame raised to Z=182..222 so it visibly clears the PPS pods
-    (pod top 161, clamp top 165): 21 mm real clearance. Suspension lugs,
-    rear post, deck posts and fastener positions re-computed.
-  * View options at the top of the file:
-      PPS_SHELL_VISIBLE = True   -> False hides the translucent pod shells
-      PPS_SHELL_OPEN     = False -> True draws only the lower half shell so
-                                    the motor/gearbox inside is visible
+v0.15 changes:
+  * PPS motor pods removed entirely. Motors now mount ONLY by their front
+    face (4x M5 on BCD 46, same face as the output shaft): the bearing flange
+    plate (72 x 8 mm) is dual-purpose - the bearing housing is welded to its
+    outboard face, and the motor bolts to its inboard face. Motor body
+    (gearbox 63 + motor 75) cantilevers inboard.
+  * Walking beam and rear beam dropped to Z=68..98 so they pass BELOW the
+    motors (motor bottom at 99). Pivot pin/lugs, swing arm, damper, torque
+    links, rear post and flange bolts re-computed accordingly.
 v0.13 changes:
   * Bearing cartridge now anchors to the chassis beam, not the PPS pod end
     plate: the housing (OD 44) passes through a 90 mm flange plate welded to
@@ -64,10 +65,6 @@ import adsk.fusion
 MM = 0.1
 app = adsk.core.Application.get()
 ui = app.userInterface
-
-# ---- view options ----
-PPS_SHELL_VISIBLE = True    # False: do not build the translucent pod shells
-PPS_SHELL_OPEN = False      # True: lower half-shell only (internals visible)
 
 
 def V(x, y, z):
@@ -199,53 +196,6 @@ def tube(comp, name, p1, p2, od, id_, opacity=None):
     return body
 
 
-def half_tube_lower(comp, name, p1, p2, od, id_):
-    """Lower half of a tube (opening up), axis from p1 to p2 (mm space)."""
-    a = P(*p1)
-    b = P(*p2)
-    d = adsk.core.Vector3D.create(b.x - a.x, b.y - a.y, b.z - a.z)
-    length = d.length
-    if length < 1e-6:
-        raise ValueError("zero-length half tube: " + name)
-    if id_ >= od:
-        raise ValueError("half tube inner diameter must be smaller: " + name)
-    ro = od * MM / 2.0
-    ri = id_ * MM / 2.0
-    sk = comp.sketches.add(comp.xYConstructionPlane)
-    arcs = sk.sketchCurves.sketchArcs
-    arcs.addByCenterStartSweep(
-        adsk.core.Point3D.create(0, 0, 0),
-        adsk.core.Point3D.create(-ro, 0, 0),
-        math.pi)
-    arcs.addByCenterStartSweep(
-        adsk.core.Point3D.create(0, 0, 0),
-        adsk.core.Point3D.create(-ri, 0, 0),
-        math.pi)
-    lines = sk.sketchCurves.sketchLines
-    lines.addByTwoPoints(
-        adsk.core.Point3D.create(-ro, 0, 0),
-        adsk.core.Point3D.create(-ri, 0, 0))
-    lines.addByTwoPoints(
-        adsk.core.Point3D.create(ri, 0, 0),
-        adsk.core.Point3D.create(ro, 0, 0))
-    prof = max(sk.profiles, key=lambda p: p.areaProperties().area)
-    ext = comp.features.extrudeFeatures.addSimple(
-        prof,
-        adsk.core.ValueInput.createByReal(length),
-        adsk.fusion.FeatureOperations.NewBodyFeatureOperation,
-    )
-    body = ext.bodies.item(0)
-    body.name = name
-    w = adsk.core.Vector3D.create(d.x, d.y, d.z)
-    w.normalize()
-    s = 1.0 if w.y >= 0 else -1.0
-    m = adsk.core.Matrix3D.create()
-    m.setWithCoordinateSystem(a, V(s, 0, 0), V(0, 0, -1), V(0, s, 0))
-    move_body(comp, body, m)
-    sk.isVisible = False
-    return body
-
-
 def slot_profile_points(size, throat_half, throat_depth, cavity_half, cavity_depth):
     """Closed polygon for a square aluminium extrusion with 4 T-slots."""
     h = size / 2.0
@@ -319,7 +269,7 @@ def add_params(design):
         ("track", "470 mm", "轮距"),
         ("wheel_dia", "255 mm", "充气轮径"),
         ("wheel_width", "78 mm", "充气轮宽"),
-        ("ground_clearance", "94 mm", "最低点(PPS筒下沿)离地"),
+        ("ground_clearance", "68 mm", "最低点(前后横梁下沿)离地"),
         ("deck_height", "265 mm", "电控托盘顶面高度"),
         ("pps_od", "67 mm", "PPS 筒外径"),
     ]
@@ -427,7 +377,7 @@ def build():
                 cyl(wheels, "联轴器夹紧螺钉_%s" % tag,
                     (x + 9, s * cy, axle_z - 10), (x + 9, s * cy, axle_z + 10), 5)
 
-    # ---- drive cartridge: jaw coupling + bearing pair + transmission shaft ----
+    # ---- drive cartridge: coupling + bearing pair + transmission shaft ----
     drive = new_component("04_Drive_Cartridge")
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
@@ -440,21 +390,21 @@ def build():
                  (x, s * 174, axle_z), (x, s * 182, axle_z), 72, 44)
             for bx in (x - 15, x + 15):
                 cyl(drive, "法兰梁螺栓_%s" % tag,
-                    (bx, s * 171, axle_z), (bx, s * 182, axle_z), 10)
+                    (bx, s * 171, 83), (bx, s * 182, 83), 10)
             # elastic jaw coupling: hub A on motor shaft, spider, hub B on wheel shaft
             tube(drive, "梅花联轴器毂A_%s" % tag,
                  (x, s * 174, axle_z), (x, s * 194, axle_z), 25, shaft_d)
             cyl(drive, "梅花弹性体_%s" % tag,
-                (x, s * 191, axle_z), (x, s * 196, axle_z), 25, 0.7)
+                (x, s * 194, axle_z), (x, s * 199, axle_z), 25, 0.7)
             tube(drive, "梅花联轴器毂B_%s" % tag,
-                 (x, s * 196, axle_z), (x, s * 208, axle_z), 25, shaft_d)
-            for cy in (184, 202):
+                 (x, s * 199, axle_z), (x, s * 211, axle_z), 25, shaft_d)
+            for cy in (184, 205):
                 cyl(drive, "联轴器夹紧螺钉_%s" % tag,
                     (x + 9, s * cy, axle_z - 12.5),
                     (x + 9, s * cy, axle_z + 12.5), 4)
             # M12 locknut, DB angular-contact pair (7201B-2RS P4), seal cap
             tube(drive, "M12锁紧螺母_%s" % tag,
-                 (x, s * 208, axle_z), (x, s * 214, axle_z), 18, shaft_d)
+                 (x, s * 211, axle_z), (x, s * 217, axle_z), 18, shaft_d)
             tube(drive, "7201B_外侧_%s" % tag,
                  (x, s * 214, axle_z), (x, s * 224, axle_z), 32, shaft_d)
             tube(drive, "7201B_内侧_%s" % tag,
@@ -463,41 +413,28 @@ def build():
                  (x, s * 237, axle_z), (x, s * 242, axle_z), 32, 16)
             # transmission shaft: coupling zone, shoulder, wheel-hub zone
             cyl(drive, "传动轴_%s" % tag,
-                (x, s * 196, axle_z), (x, s * 234, axle_z), shaft_d)
+                (x, s * 199, axle_z), (x, s * 234, axle_z), shaft_d)
             cyl(drive, "传动轴肩_%s" % tag,
                 (x, s * 234, axle_z), (x, s * 237, axle_z), 16)
             cyl(drive, "传动轴端_%s" % tag,
                 (x, s * 237, axle_z), (x, s * 274, axle_z), shaft_d)
-    # ---- motors / PPS pods ----
-    motors = new_component("05_Motors_PPS")
+    # ---- motors: face-mounted on the bearing flange plate (no pods) ----
+    motors = new_component("05_Motors_FaceMounted")
     for x, rear in ((-300, "后"), (300, "前")):
         for s, side in ((-1, "L"), (1, "R")):
             tag = "%s%s" % (rear, side)
-            # PPS shell: 144 mm long, OD 67, translucent
-            if PPS_SHELL_VISIBLE:
-                if PPS_SHELL_OPEN:
-                    half_tube_lower(motors, "PPS_%s" % tag,
-                                    (x, s * pod_in, axle_z),
-                                    (x, s * pod_out, axle_z), pps_od, 29.5)
-                else:
-                    cyl(motors, "PPS_%s" % tag,
-                        (x, s * pod_in, axle_z), (x, s * pod_out, axle_z),
-                        pps_od, 0.15)
-            cyl(motors, "PPS抱箍_%s_a" % tag,
-                (x, s * 33, axle_z), (x, s * 45, axle_z), pps_od + 8)
-            cyl(motors, "PPS抱箍_%s_b" % tag,
-                (x, s * 155, axle_z), (x, s * 167, axle_z), pps_od + 8)
+            # gearbox (63 mm, face side) + motor body (75 mm) cantilever inboard
             cyl(motors, "减速器_%s" % tag,
-                (x, s * 108, axle_z), (x, s * pod_out, axle_z), motor_od)
+                (x, s * 111, axle_z), (x, s * 174, axle_z), motor_od)
             cyl(motors, "电机体_%s" % tag,
-                (x, s * 33, axle_z), (x, s * 108, axle_z), motor_od)
-            cyl(motors, "电机端盖_%s" % tag,
-                (x, s * 28, axle_z), (x, s * 33, axle_z), pps_od)
-            cyl(motors, "输出轴端板_%s" % tag,
-                (x, s * 167, axle_z), (x, s * pod_out, axle_z), pps_od)
-            # 12 mm output shaft, 20 mm long, enters the jaw coupling hub A
+                (x, s * 36, axle_z), (x, s * 111, axle_z), motor_od)
+            # 4x M5 from the wheel side through the flange plate into the motor face
+            for dy, dz in ((23, 0), (-23, 0), (0, 23), (0, -23)):
+                cyl(motors, "电机安装螺栓_%s" % tag,
+                    (x + dy, s * 168, axle_z + dz), (x + dy, s * 188, axle_z + dz), 5)
+            # 12 mm output shaft, 20 mm long, enters the coupling hub A
             cyl(motors, "输出轴_%s" % tag,
-                (x, s * pod_out, axle_z), (x, s * 191, axle_z), shaft_d)
+                (x, s * 174, axle_z), (x, s * 194, axle_z), shaft_d)
 
     # ---- front walking beam and passive suspension ----
     susp = new_component("06_Front_Suspension")
@@ -511,27 +448,27 @@ def build():
                 (x, yc + sy * half_len, z),
                 (x, yc + sy * half_len, z + 8), 3)
 
-    # walking beam: solid bar under the front axle crossbar
-    box(susp, "前摇摆横梁", 50, 348, 30, 300, 0, axle_z)
+    # walking beam: solid bar BELOW the motors (Z=68..98)
+    box(susp, "前摇摆横梁", 50, 348, 30, 300, 0, 83)
     # pivot lugs bolted under the axle crossbar, pin through the beam
-    box(susp, "枢轴耳板_前", 8, 34, 54.5, 292, 0, 154.75)
-    box(susp, "枢轴耳板_后", 8, 34, 54.5, 308, 0, 154.75)
-    cyl(susp, "中央枢轴销", (288, 0, axle_z), (312, 0, axle_z), 20)
+    box(susp, "枢轴耳板_前", 8, 34, 99, 292, 0, 132.5)
+    box(susp, "枢轴耳板_后", 8, 34, 99, 308, 0, 132.5)
+    cyl(susp, "中央枢轴销", (288, 0, 83), (312, 0, 83), 20)
     for px in (288, 312):
-        cyl(susp, "枢轴R形销", (px, 0, axle_z), (px, 0, axle_z + 8), 3)
+        cyl(susp, "枢轴R形销", (px, 0, 83), (px, 0, 91), 3)
     # chassis-side clevis for the central swing arm (under the 180 crossbar)
     box(susp, "摇臂车架耳板_L", 30, 5, 35, 180, -22.5, 164.5)
     box(susp, "摇臂车架耳板_R", 30, 5, 35, 180, 22.5, 164.5)
     cyl(susp, "摇臂车架销", (180, -27, 164.5), (180, 27, 164.5), 12)
     pin_kit("摇臂车架", 180, 164.5, 0, 27, 12)
-    p4040(susp, "中央摇臂_4040", (180, 0, rail_bot - 20), (270, 0, axle_z))
+    p4040(susp, "中央摇臂_4040", (180, 0, rail_bot - 20), (270, 0, 83))
     # beam-side clevis
-    box(susp, "摇臂横梁耳板_L", 40, 5, 40, 285, -20, axle_z)
-    box(susp, "摇臂横梁耳板_R", 40, 5, 40, 285, 20, axle_z)
-    cyl(susp, "摇臂横梁销", (285, -25, axle_z), (285, 25, axle_z), 12)
-    pin_kit("摇臂横梁", 285, axle_z, 0, 25, 12)
+    box(susp, "摇臂横梁耳板_L", 40, 5, 40, 285, -20, 83)
+    box(susp, "摇臂横梁耳板_R", 40, 5, 40, 285, 20, 83)
+    cyl(susp, "摇臂横梁销", (285, -25, 83), (285, 25, 83), 12)
+    pin_kit("摇臂横梁", 285, 83, 0, 25, 12)
     # coil-over: upper on the 180 crossbar, lower clamped on the 4040 swing arm
-    damper_bot = (245, 0, 137.08)
+    damper_bot = (245, 0, 104.95)
     box(susp, "避震上耳板_L", 30, 5, 30, 180, 28, 167)
     box(susp, "避震上耳板_R", 30, 5, 30, 180, 38, 167)
     cyl(susp, "避震上销", (180, 26, 167), (180, 42, 167), 10)
@@ -549,24 +486,24 @@ def build():
             (180, s * 46, 169), (180, s * 62, 169), 10)
         pin_kit("拉杆上" + side, 180, 169, s * 54, 8, 10)
         cyl(susp, "M8扭矩拉杆_%s" % side,
-            (180, s * 54, 169), (250, s * 22, 131.6), 8)
+            (180, s * 54, 169), (250, s * 22, 104.95), 8)
         cyl(susp, "扭矩拉杆杆端_上%s" % side,
             (180, s * 54, 164), (180, s * 54, 174), 16)
-        box(susp, "拉杆下耳板_%s" % side, 30, 5, 30, 250, s * 22, 131.6)
+        box(susp, "拉杆下耳板_%s" % side, 30, 5, 30, 250, s * 22, 104.95)
         cyl(susp, "拉杆下销_%s" % side,
-            (250, s * 14, 131.6), (250, s * 30, 131.6), 10)
+            (250, s * 14, 104.95), (250, s * 30, 104.95), 10)
         cyl(susp, "拉杆下青铜衬套_%s" % side,
-            (250, s * 14, 131.6), (250, s * 20, 131.6), 14)
+            (250, s * 14, 104.95), (250, s * 20, 104.95), 14)
         cyl(susp, "拉杆下R形销_%s" % side,
-            (250, s * 30, 131.6), (250, s * 30, 131.6 + 8), 3)
+            (250, s * 30, 104.95), (250, s * 30, 112.95), 3)
         cyl(susp, "扭矩拉杆杆端_下%s" % side,
-            (250, s * 22, 126.6), (250, s * 22, 136.6), 16)
+            (250, s * 22, 99.95), (250, s * 22, 109.95), 16)
 
     # ---- rear fixed axle ----
     rear = new_component("07_Rear_Fixed_Axle")
-    box(rear, "后固定横梁", 30, 348, 30, -300, 0, axle_z)
-    box(rear, "后桥中支座", 50, 50, 39.5, -300, 0, 162.25)
-    for zlo, zhi in ((136, 144), (178, 190)):
+    box(rear, "后固定横梁", 30, 348, 30, -300, 0, 83)
+    box(rear, "后桥中支座", 50, 50, 84, -300, 0, 140)
+    for zlo, zhi in ((88, 96), (178, 190)):
         for sy in (-1, 1):
             cyl(rear, "后支座螺栓",
                 (-300, sy * 12, zlo), (-300, sy * 12, zhi), 10)
