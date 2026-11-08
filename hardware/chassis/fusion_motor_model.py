@@ -6,7 +6,7 @@ Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_motor_model.py
 
 Builds ONE detailed motor along +Y (output shaft pointing +Y), with:
-  * output shaft 12 x 20 mm + 4 x 15 key
+  * output shaft 12 x 22 mm (face to tip) + 4 x 15 key
   * gearhead front flange 57 x 8 mm with 4x M5 holes on BCD 46
   * gearbox body 55 mm (flange + body = 63 mm), silver connector ring
   * motor body 57 mm x 75 mm, rear end cap 8 mm
@@ -124,8 +124,8 @@ def build():
     m = occ.component
     m.name = "行走电机_24V100W"
 
-    # ---- output shaft + key (shaft protrudes from the gearhead face) ----
-    paint(cyl(m, "输出轴_Ø12x20", (0, 28, 0), (0, 48, 0), 12), "不锈钢，抛光")
+    # ---- output shaft + key (22 mm from the gearhead face to the tip) ----
+    paint(cyl(m, "输出轴_Ø12x22", (0, 28, 0), (0, 50, 0), 12), "不锈钢，抛光")
     paint(box(m, "平键_4x15", 4, 15, 4, 0, 37.5, 8), "钢")
 
     # ---- gearhead front flange: 57 x 8 (face the shaft sticks out of) ----
