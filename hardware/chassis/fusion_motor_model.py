@@ -125,8 +125,8 @@ def build():
     m.name = "行走电机_24V100W"
 
     # ---- output shaft + key (shaft protrudes from the gearhead face) ----
-    paint(cyl(m, "输出轴_Ø12x20", (0, 20, 0), (0, 40, 0), 12), "不锈钢，抛光")
-    paint(box(m, "平键_4x15", 4, 15, 4, 0, 29.5, 8), "钢")
+    paint(cyl(m, "输出轴_Ø12x20", (0, 28, 0), (0, 48, 0), 12), "不锈钢，抛光")
+    paint(box(m, "平键_4x15", 4, 15, 4, 0, 37.5, 8), "钢")
 
     # ---- gearhead front flange: 57 x 8 (face the shaft sticks out of) ----
     paint(cyl(m, "前端法兰_Ø57x8", (0, 20, 0), (0, 28, 0), 57), "铝")
