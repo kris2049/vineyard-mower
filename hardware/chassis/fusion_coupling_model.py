@@ -131,6 +131,15 @@ def paint(body, name):
             pass
 
 
+def cut(comp, target, tool):
+    """Boolean cut: remove tool body from the target body (real hollow)."""
+    coll = adsk.core.ObjectCollection.create()
+    coll.add(tool)
+    inp = comp.features.combineFeatures.createInput(target, coll)
+    inp.operation = adsk.fusion.FeatureOperations.CutFeatureOperation
+    comp.features.combineFeatures.add(inp)
+
+
 def build():
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     design = adsk.fusion.Design.cast(
@@ -146,10 +155,9 @@ def build():
     m.name = "梅花联轴器_12x12"
 
     # ---- hub A: motor shaft side, 12 mm bore + 4 mm keyway ----
-    paint(tube(m, "毂A_Ø53x23", (0, 0, 0), (0, 23, 0), 53, 12),
-          "铝，蓝色阳极电镀")
-    paint(box(m, "毂A键槽_4x23", 4, 23, 2.2, 0, 11.5, 7.1),
-          "塑料，不透明的黑色")
+    hub_a = tube(m, "毂A_Ø53x23", (0, 0, 0), (0, 23, 0), 53, 12)
+    cut(m, hub_a, box(m, "_键槽刀_A", 4, 23, 2.2, 0, 11.5, 7.1))
+    paint(hub_a, "铝，蓝色阳极电镀")
     paint(cyl(m, "毂A紧定螺钉_M4", (0, 11.5, 12), (0, 11.5, 24), 4),
           "钢，镀锌")
 
@@ -162,10 +170,9 @@ def build():
               "铜，合金")
 
     # ---- hub B: transmission shaft side ----
-    paint(tube(m, "毂B_Ø53x23", (0, 38, 0), (0, 61, 0), 53, 12),
-          "铝，蓝色阳极电镀")
-    paint(box(m, "毂B键槽_4x23", 4, 23, 2.2, 0, 49.5, 7.1),
-          "塑料，不透明的黑色")
+    hub_b = tube(m, "毂B_Ø53x23", (0, 38, 0), (0, 61, 0), 53, 12)
+    cut(m, hub_b, box(m, "_键槽刀_B", 4, 23, 2.2, 0, 49.5, 7.1))
+    paint(hub_b, "铝，蓝色阳极电镀")
     paint(cyl(m, "毂B紧定螺钉_M4", (0, 49.5, 12), (0, 49.5, 24), 4),
           "钢，镀锌")
 
