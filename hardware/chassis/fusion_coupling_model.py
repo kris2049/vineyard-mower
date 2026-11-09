@@ -5,10 +5,11 @@ Standalone spider coupling (梅花联轴器) model, bore 12 x 12.
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_coupling_model.py
 
-Geometry (along +Y): OD 30 mm, total length 40 mm.
-  * hub A: 0..15 mm, clamps the motor shaft (12 mm bore, M4 clamp screw)
-  * spider: 15..25 mm, 6-lobe elastomer
-  * hub B: 25..40 mm, clamps the transmission shaft
+Geometry (along +Y): OD 53 mm, total length 61 mm.
+  * hub A: 0..23 mm, motor shaft side (12 mm bore + 4 mm keyway)
+  * spider: 23..38 mm, 6-lobe elastomer
+  * hub B: 38..61 mm, transmission shaft side (12 mm bore + 4 mm keyway)
+  * each hub has an M4 set screw over the keyway
 """
 
 import math
@@ -51,6 +52,24 @@ def _orient(comp, body, a, b):
     m = adsk.core.Matrix3D.create()
     m.setWithCoordinateSystem(a, u, v, w)
     move_body(comp, body, m)
+
+
+def box(comp, name, sx, sy, sz, cx, cy, cz):
+    sk = comp.sketches.add(comp.xYConstructionPlane)
+    sk.sketchCurves.sketchLines.addTwoPointRectangle(
+        P(cx - sx / 2.0, cy - sy / 2.0, 0),
+        P(cx + sx / 2.0, cy + sy / 2.0, 0))
+    ext = comp.features.extrudeFeatures.addSimple(
+        sk.profiles.item(0),
+        adsk.core.ValueInput.createByReal(sz * MM),
+        adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    body = ext.bodies.item(0)
+    body.name = name
+    m = adsk.core.Matrix3D.create()
+    m.translation = V(0, 0, cz - sz / 2.0)
+    move_body(comp, body, m)
+    sk.isVisible = False
+    return body
 
 
 def cyl(comp, name, p1, p2, dia):
@@ -126,24 +145,28 @@ def build():
     m = occ.component
     m.name = "梅花联轴器_12x12"
 
-    # ---- hub A: clamps the motor shaft ----
-    paint(tube(m, "毂A_Ø30x15", (0, 0, 0), (0, 15, 0), 30, 12),
+    # ---- hub A: motor shaft side, 12 mm bore + 4 mm keyway ----
+    paint(tube(m, "毂A_Ø53x23", (0, 0, 0), (0, 23, 0), 53, 12),
           "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂A夹紧螺钉_M4", (10, 7.5, -11), (10, 7.5, 11), 4),
+    paint(box(m, "毂A键槽_4x23", 4, 23, 2.2, 0, 11.5, 7.1),
+          "塑料，不透明的黑色")
+    paint(cyl(m, "毂A紧定螺钉_M4", (0, 11.5, 12), (0, 11.5, 24), 4),
           "钢，镀锌")
 
     # ---- six-lobe elastomer spider ----
     for i in range(6):
         ang = i * math.pi / 3.0
         paint(cyl(m, "梅花弹性体齿",
-                  (8.5 * math.cos(ang), 15, 8.5 * math.sin(ang)),
-                  (8.5 * math.cos(ang), 25, 8.5 * math.sin(ang)), 5),
+                  (17 * math.cos(ang), 23, 17 * math.sin(ang)),
+                  (17 * math.cos(ang), 38, 17 * math.sin(ang)), 10),
               "铜，合金")
 
-    # ---- hub B: clamps the transmission shaft ----
-    paint(tube(m, "毂B_Ø30x15", (0, 25, 0), (0, 40, 0), 30, 12),
+    # ---- hub B: transmission shaft side ----
+    paint(tube(m, "毂B_Ø53x23", (0, 38, 0), (0, 61, 0), 53, 12),
           "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂B夹紧螺钉_M4", (10, 32.5, -11), (10, 32.5, 11), 4),
+    paint(box(m, "毂B键槽_4x23", 4, 23, 2.2, 0, 49.5, 7.1),
+          "塑料，不透明的黑色")
+    paint(cyl(m, "毂B紧定螺钉_M4", (0, 49.5, 12), (0, 49.5, 24), 4),
           "钢，镀锌")
 
     try:
