@@ -5,10 +5,10 @@ Standalone spider coupling (梅花联轴器) model, bore 12 x 12.
 Run through CodexBridge:
   python3 tools/fusion_client.py --file hardware/chassis/fusion_coupling_model.py
 
-Geometry (along +Y): OD 53 mm, total length 61 mm.
-  * hub A: 0..23 mm, motor shaft side (12 mm bore + 4 mm keyway)
-  * spider: 23..38 mm, 6-lobe elastomer
-  * hub B: 38..61 mm, transmission shaft side (12 mm bore + 4 mm keyway)
+Geometry (along +Y): OD 40 mm, total length 60 mm.
+  * hub A: 0..22 mm, motor shaft side (12 mm bore + 4 mm keyway)
+  * spider: 22..38 mm, 6-lobe elastomer
+  * hub B: 38..60 mm, transmission shaft side (12 mm bore + 4 mm keyway)
   * each hub has an M4 set screw over the keyway
 """
 
@@ -141,6 +141,16 @@ def cut(comp, target, tool):
 
 
 def build():
+    # window hygiene: keep only the newest coupling document open
+    stale = []
+    for d in app.documents:
+        if d.name == "无标题" or d.name.startswith("梅花联轴器"):
+            stale.append((d, d.name))
+    for d, name in stale:
+        try:
+            d.close(False)
+        except Exception:
+            pass
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     design = adsk.fusion.Design.cast(
         doc.products.itemByProductType("DesignProductType"))
@@ -155,25 +165,27 @@ def build():
     m.name = "梅花联轴器_12x12"
 
     # ---- hub A: motor shaft side, 12 mm bore + 4 mm keyway ----
-    hub_a = tube(m, "毂A_Ø53x23", (0, 0, 0), (0, 23, 0), 53, 12)
-    cut(m, hub_a, box(m, "_键槽刀_A", 4, 23, 2.2, 0, 11.5, 7.1))
+    hub_a = tube(m, "毂A_Ø40x22", (0, 0, 0), (0, 22, 0), 40, 12)
+    # keyway tool spans the whole wall strip (from the bore outward) so the
+    # cut leaves a clean open slot with no leftover volume
+    cut(m, hub_a, box(m, "_键槽刀_A", 4, 22, 2.5, 0, 11, 7.25))
     paint(hub_a, "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂A紧定螺钉_M4", (0, 11.5, 12), (0, 11.5, 24), 4),
+    paint(cyl(m, "毂A紧定螺钉_M4", (0, 11, 11), (0, 11, 23), 4),
           "钢，镀锌")
 
     # ---- six-lobe elastomer spider ----
     for i in range(6):
         ang = i * math.pi / 3.0
         paint(cyl(m, "梅花弹性体齿",
-                  (17 * math.cos(ang), 23, 17 * math.sin(ang)),
-                  (17 * math.cos(ang), 38, 17 * math.sin(ang)), 10),
+                  (13 * math.cos(ang), 22, 13 * math.sin(ang)),
+                  (13 * math.cos(ang), 38, 13 * math.sin(ang)), 10),
               "铜，合金")
 
     # ---- hub B: transmission shaft side ----
-    hub_b = tube(m, "毂B_Ø53x23", (0, 38, 0), (0, 61, 0), 53, 12)
-    cut(m, hub_b, box(m, "_键槽刀_B", 4, 23, 2.2, 0, 49.5, 7.1))
+    hub_b = tube(m, "毂B_Ø40x22", (0, 38, 0), (0, 60, 0), 40, 12)
+    cut(m, hub_b, box(m, "_键槽刀_B", 4, 22, 2.5, 0, 49, 7.25))
     paint(hub_b, "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂B紧定螺钉_M4", (0, 49.5, 12), (0, 49.5, 24), 4),
+    paint(cyl(m, "毂B紧定螺钉_M4", (0, 49, 11), (0, 49, 23), 4),
           "钢，镀锌")
 
     try:
