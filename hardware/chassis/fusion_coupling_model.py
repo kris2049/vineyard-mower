@@ -65,9 +65,11 @@ def box(comp, name, sx, sy, sz, cx, cy, cz):
         adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
     body = ext.bodies.item(0)
     body.name = name
-    m = adsk.core.Matrix3D.create()
-    m.translation = V(0, 0, cz - sz / 2.0)
-    move_body(comp, body, m)
+    tz = cz - sz / 2.0
+    if abs(tz) > 1e-9:
+        m = adsk.core.Matrix3D.create()
+        m.translation = V(0, 0, tz)
+        move_body(comp, body, m)
     sk.isVisible = False
     return body
 
@@ -166,9 +168,9 @@ def build():
 
     # ---- hub A: motor shaft side, 12 mm bore + 4 mm keyway ----
     hub_a = tube(m, "毂A_Ø40x22", (0, 0, 0), (0, 22, 0), 40, 12)
-    # keyway tool spans the whole wall strip (from the bore outward) so the
-    # cut leaves a clean open slot with no leftover volume
-    cut(m, hub_a, box(m, "_键槽刀_A", 4, 22, 2.5, 0, 11, 7.25))
+    # keyway tool extends through the bore to its bottom edge (z=0), so the
+    # slot mouth meets the bore with zero leftover sliver at the junction
+    cut(m, hub_a, box(m, "_键槽刀_A", 4, 22, 8.5, 0, 11, 4.25))
     paint(hub_a, "铝，蓝色阳极电镀")
     # ---- six-lobe elastomer spider ----
     for i in range(6):
@@ -180,7 +182,7 @@ def build():
 
     # ---- hub B: transmission shaft side ----
     hub_b = tube(m, "毂B_Ø40x22", (0, 38, 0), (0, 60, 0), 40, 12)
-    cut(m, hub_b, box(m, "_键槽刀_B", 4, 22, 2.5, 0, 49, 7.25))
+    cut(m, hub_b, box(m, "_键槽刀_B", 4, 22, 8.5, 0, 49, 4.25))
     paint(hub_b, "铝，蓝色阳极电镀")
 
     try:
