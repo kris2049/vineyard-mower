@@ -170,9 +170,6 @@ def build():
     # cut leaves a clean open slot with no leftover volume
     cut(m, hub_a, box(m, "_键槽刀_A", 4, 22, 2.5, 0, 11, 7.25))
     paint(hub_a, "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂A紧定螺钉_M4", (0, 11, 11), (0, 11, 23), 4),
-          "钢，镀锌")
-
     # ---- six-lobe elastomer spider ----
     for i in range(6):
         ang = i * math.pi / 3.0
@@ -185,8 +182,6 @@ def build():
     hub_b = tube(m, "毂B_Ø40x22", (0, 38, 0), (0, 60, 0), 40, 12)
     cut(m, hub_b, box(m, "_键槽刀_B", 4, 22, 2.5, 0, 49, 7.25))
     paint(hub_b, "铝，蓝色阳极电镀")
-    paint(cyl(m, "毂B紧定螺钉_M4", (0, 49, 11), (0, 49, 23), 4),
-          "钢，镀锌")
 
     try:
         app.activeViewport.fit()
