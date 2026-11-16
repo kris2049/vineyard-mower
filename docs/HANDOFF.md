@@ -51,6 +51,9 @@
 6. 材质：`app.materialLibraries` 里按中文名取，如 `铝 6061`、`钢，油漆面层，深灰`、
    `不锈钢，拉丝`、`橡胶，黑色`、`铜，合金`、`钢，镀锌`、`铝，蓝色阳极电镀`。
    `body.material = mat` 赋值（`paint()` 帮助函数）。
+7. **管件 profile 选择**：同心圆草图会生成 2 个 profile（内实心圆盘 + 环形），
+   不要用 `max(area)` 选——内盘面积可能更大，管子会变成实心棒。正确做法：
+   选 `profileLoops.count == 2` 的那个环形（`tube()` 已修）。
 7. 保存 f3d：`doc.saveAs(name, app.data.activeFolder, "", "")`；本地文件实际存于
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/FPA2XBCLKE3GMNBJ/W.login/F/`
    （文件名带 UUID 前缀，取最新 mtime 的拷回 `hardware/chassis/exports/`）。
@@ -104,12 +107,14 @@ python3 tools/fusion_client.py --code '...遍历 bodies 的 boundingBox 输出 J
 - `hardware/chassis/exports/`：v0.2..v0.15 各版本 f3d/step/png；单电机
   `DriveMotor_24V100W.*`；`v015_corner_*.png` 传动角特写。
 - `hardware/chassis/exports/` 新增: 轴承对 `Bearing7201B_DB_P5_Open.*`、
-  单角模块 `DriveCorner_v0.1.*`（2026-11-17, 方案B 轴向链详见 DESIGN.md 7.7）。
+  单角模块 `DriveCorner_v0.2.*`（2026-11-17, 方案B+定稿三件套导入,
+  轴向链详见 DESIGN.md 7.7；v0.1 已删除）。
 - 旧车固件在 `firmware/`（ESP-IDF），与本阶段底盘工作无关。
 
 ## 九、下一步建议顺序
 
-1. 单角模块 DriveCorner_v0.1 已按实物联轴器 Ø40×60 重排轴系（DESIGN.md 7.7）；
+1. 单角模块 DriveCorner_v0.2 已按实物联轴器 Ø40×60 重排轴系并导入定稿三件套
+  （DESIGN.md 7.7）；
    下一步把四角模块装配成整车（前轴摇摆梁 + 后轴固定梁），轮毂/轮胎法兰尺寸
    待用户给出后回填。
 2. 电机形状回填：把 `fusion_motor_model.py` 的定稿形状替换角模块里的简化圆柱。

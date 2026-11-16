@@ -101,7 +101,13 @@ def tube(comp, name, p1, p2, od, id_):
         adsk.core.Point3D.create(0, 0, 0), od * MM / 2.0)
     sk.sketchCurves.sketchCircles.addByCenterRadius(
         adsk.core.Point3D.create(0, 0, 0), id_ * MM / 2.0)
-    prof = max(sk.profiles, key=lambda p: p.areaProperties().area)
+    prof = None
+    for p in sk.profiles:
+        if p.profileLoops.count == 2:
+            prof = p
+            break
+    if prof is None:
+        prof = sk.profiles.item(0)
     ext = comp.features.extrudeFeatures.addSimple(
         prof,
         adsk.core.ValueInput.createByReal(length),

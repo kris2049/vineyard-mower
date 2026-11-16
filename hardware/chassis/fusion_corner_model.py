@@ -1,27 +1,33 @@
 # -*- coding: utf-8 -*-
 """
-DriveCorner v0.1 - 单角动力模块（电机 + 底盘承力法兰 + 轴承座 + 轮胎占位）
+DriveCorner v0.2 - 单角动力模块（定稿电机/联轴器/轴承 + 底盘承力件）
 
-方案B（用户已确认）:
-  承重路径: 轮 → 传动轴 → 7201B DB 轴承对 → 轴承座 → 焊缝 → 法兰板
-           → 2×M12 → 横梁端面
-  电机:     4×M5 只传反扭矩与自重(端面止口 Ø57.5 定位), 不承重
-  旋转件:   传动轴 / 联轴器 / 轮胎(轮毂尺寸待定, 暂按轮辋 Ø12 直装占位)
+方案B（用户确认），原则：简单可靠、尽量标准件、三件套用已定稿模型。
+
+承重路径: 轮 → 传动轴 → 7201B DB 轴承对 → 轴承座 → 焊缝 → 法兰板
+          → 2×M12 → 横梁端面
+电机:     4×M5×70 从轮侧穿过 隔环+法兰板 拧入电机端面(BCD46, 盲孔),
+          只传反扭矩与自重; 同心度靠隔环后止口 Ø57.5 定位电机端面。
+旋转件:   传动轴 / 联轴器 / 轮胎(轮毂待定, 暂按轮辋 Ø12 直装占位)。
+
+定稿三件套（STEP 导入，坐标系以各自脚本为准）:
+  DriveMotor_24V100W.step       电机: 端面在局部 y=20, 轴朝 -Y
+  SpiderCoupling_12x12.step     联轴器: 沿 +Y, 毂A 0..22 / 弹性体 22..38 / 毂B 38..60
+  Bearing7201B_DB_P5_Open.step  轴承对: 沿 +Y, 0..20, 大端面向外
 
 轴向链 (X 指向轮侧, mm; 轴线高度 Z=127.5, 地平面 Z=0):
-  电机面      X = -52 (Ø57, 4×M5 盲孔 BCD46, 输出轴 Ø12×22 向 +X, 顶端 -30)
-  隔环        X = -52..0  OD58/ID44 铝环, 后止口 Ø57.5×1, 4×Ø5.2 BCD46
-  法兰板      X = 0..8   90(Y)×104(Z), 中心孔 Ø50, 2×Ø13 M12孔
-  梅花联轴器  X = -52..8  Ø40×60 (毂A -52..-30 / 弹性体 -30..-24 / 毂B -24..8)
-  轴承座      X = 8..64  OD64/ID56 (联轴器护套 + M5 头部通道)
-              X = 64..96  OD44/ID32 (M12锁母 64..76 + 7201B 对 76..96)
-              X = 96..103 OD44/ID28 (唇形油封 16×28×7)
-  传动轴      X = -24..96 Ø12;  X = 96..103 轴肩 Ø16;  X = 103..160 Ø12
-  轮胎占位    X = 109..189 Ø255×78, 内孔 Ø12 (轮毂/抱紧联轴器待定)
+  电机面      X = 0 (定稿模型导入, 机体 -138..0)
+  铝隔环      X = 0..52   Ø60/Ø44, 后止口 Ø57.5×1, 4×Ø5.2 BCD46
+  联轴器      X = 0..60   Ø40×60 (定稿模型导入)
+  法兰板      X = 52..60  90(Y)×104(Z)×8, 中心孔 Ø50, 2×Ø13
+  轴承座护套  X = 60..68  Ø64/Ø56 (M5 螺栓头通道)
+  轴承座后段  X = 68..96  Ø44/Ø32 (M12锁母68..76 + 7201B对 76..96)
+  油封段      X = 96..103 Ø44/Ø28 (唇形油封 16×28×7)
+  传动轴      X = 38..96  Ø12;  96..103 轴肩 Ø16;  103..160 Ø12
+  轮胎占位    X = 109..187 Ø255×78, 内孔 Ø12
 
-承力校核 (整机 60 kg, 单轮动态 600 N, 轮心到法兰面 150 mm):
-  法兰面弯矩 ≈ 90 N·m; 2×M12(12.9级) 竖向间距 10 mm → 单栓交替拉力
-  ≈ 9 kN < 0.25×预紧(≈37 kN); 摩擦抗剪 2×0.15×37 kN ≫ 0.6 kN。√
+承力校核: 整车60kg、单轮动态600N、轮心力臂~150mm → 法兰弯矩≈90 N·m;
+2×M12(12.9) 竖向间距22mm → 单栓交替拉力≈4.1kN(<25%预紧); 摩擦抗剪富余。
 """
 
 import math
@@ -33,7 +39,11 @@ import adsk.fusion
 MM = 0.1
 app = adsk.core.Application.get()
 
-STEP_PATH = "/Users/zjz/vineyard-mower/hardware/chassis/exports/DriveCorner_v0.1.step"
+EXPORT_DIR = "/Users/zjz/vineyard-mower/hardware/chassis/exports"
+STEP_MOTOR = os.path.join(EXPORT_DIR, "DriveMotor_24V100W.step")
+STEP_COUPLING = os.path.join(EXPORT_DIR, "SpiderCoupling_12x12.step")
+STEP_BEARING = os.path.join(EXPORT_DIR, "Bearing7201B_DB_P5_Open.step")
+OUT_STEP = os.path.join(EXPORT_DIR, "DriveCorner_v0.2.step")
 
 
 def V(x, y, z):
@@ -129,7 +139,13 @@ def tube(comp, name, p1, p2, od, id_, opacity=None):
         adsk.core.Point3D.create(0, 0, 0), od * MM / 2.0)
     sk.sketchCurves.sketchCircles.addByCenterRadius(
         adsk.core.Point3D.create(0, 0, 0), id_ * MM / 2.0)
-    prof = max(sk.profiles, key=lambda p: p.areaProperties().area)
+    prof = None
+    for p in sk.profiles:
+        if p.profileLoops.count == 2:
+            prof = p
+            break
+    if prof is None:
+        prof = sk.profiles.item(0)
     ext = comp.features.extrudeFeatures.addSimple(
         prof,
         adsk.core.ValueInput.createByReal(length),
@@ -172,6 +188,18 @@ def cut(comp, target, tool):
     comp.features.combineFeatures.add(inp)
 
 
+def import_step(comp, path, name, matrix):
+    holder = comp.occurrences.addNewComponent(matrix)
+    holder.component.name = name
+    opts = app.importManager.createSTEPImportOptions(path)
+    app.importManager.importToTarget2(opts, holder.component)
+    return holder
+
+
+def unit(x, y, z):
+    return adsk.core.Vector3D.create(x, y, z)
+
+
 AXLE_Z = 127.5
 
 
@@ -191,88 +219,71 @@ def build():
         pass
     comp = design.rootComponent
 
-    # ---- 横梁: 30(Y)×50(Z)×260(X) 实心铝, 端面 X=0, 中心 Z=73 (48..98) ----
-    beam = box(comp, "横梁_30x50_实心铝", 260, 30, 50, -130, 0, 73)
+    # ---- 定稿三件套导入 ----
+    m_motor = adsk.core.Matrix3D.create()
+    m_motor.setWithCoordinateSystem(
+        P(20, 0, AXLE_Z), unit(0, 1, 0), unit(-1, 0, 0), unit(0, 0, 1))
+    import_step(comp, STEP_MOTOR, "01_电机_定稿", m_motor)
+
+    m_coup = adsk.core.Matrix3D.create()
+    m_coup.setWithCoordinateSystem(
+        P(0, 0, AXLE_Z), unit(0, -1, 0), unit(1, 0, 0), unit(0, 0, 1))
+    import_step(comp, STEP_COUPLING, "02_联轴器_定稿", m_coup)
+
+    m_brg = adsk.core.Matrix3D.create()
+    m_brg.setWithCoordinateSystem(
+        P(76, 0, AXLE_Z), unit(0, -1, 0), unit(1, 0, 0), unit(0, 0, 1))
+    import_step(comp, STEP_BEARING, "03_7201B对_定稿", m_brg)
+
+    # ---- 横梁: 30(Y)×50(Z)×260(X) 实心铝, 端面 X=52 ----
+    beam = box(comp, "横梁_30x50_实心铝", 260, 30, 50, -78, 0, 73)
     paint(beam, ["铝 6061", "Aluminum"])
     for hz in (60.0, 82.0):
-        tool = cyl(comp, "_beam_hole", (0, 0, hz), (-26, 0, hz), 12.0)
+        tool = cyl(comp, "_beam_hole", (52, 0, hz), (26, 0, hz), 12.0)
         cut(comp, beam, tool)
 
-    # ---- 法兰板: 90(Y)×104(Z)×8, 中心 (0,0,106) → X=0..8, Z 54..158 ----
-    plate = box(comp, "法兰板_90x104x8", 8, 90, 104, 4, 0, 106.0)
+    # ---- 铝隔环 Ø60/Ø44 ×52 (0..52), 后止口 Ø57.5×1, 4×Ø5.2 BCD46 ----
+    ring = tube(comp, "铝隔环_OD60ID44x52", (0, 0, AXLE_Z), (52, 0, AXLE_Z),
+                60.0, 44.0)
+    paint(ring, ["铝 6061", "Aluminum"])
+    tool = cyl(comp, "_ring_spigot", (0, 0, AXLE_Z), (1, 0, AXLE_Z), 57.5)
+    cut(comp, ring, tool)
+    for ang in (0, 90, 180, 270):
+        a = math.radians(ang)
+        cy_, cz_ = 23.0 * math.cos(a), AXLE_Z + 23.0 * math.sin(a)
+        tool = cyl(comp, "_ring_m5", (-2, cy_, cz_), (54, cy_, cz_), 5.2)
+        cut(comp, ring, tool)
+
+    # ---- 法兰板 90×104×8 (52..60), 中心孔 Ø50, 2×Ø13 ----
+    plate = box(comp, "法兰板_90x104x8", 8, 90, 104, 56, 0, 106.0)
     paint(plate, ["钢，油漆面层，深灰", "Steel"])
-    tool = cyl(comp, "_plate_hole50", (-46, 0, AXLE_Z), (54, 0, AXLE_Z), 50.0)
+    tool = cyl(comp, "_plate_hole50", (2, 0, AXLE_Z), (110, 0, AXLE_Z), 50.0)
     cut(comp, plate, tool)
-    # 后止口 Ø57.5×1 (定位电机端面)
-    tool = cyl(comp, "_spigot", (0, 0, AXLE_Z), (1, 0, AXLE_Z), 57.5)
-    cut(comp, plate, tool)
-    # 2×M12 过孔 (承重螺栓)
     for hz in (60.0, 82.0):
-        tool = cyl(comp, "_plate_m12", (-9, 0, hz), (17, 0, hz), 13.0)
+        tool = cyl(comp, "_plate_m12", (43, 0, hz), (69, 0, hz), 13.0)
         cut(comp, plate, tool)
 
-    # ---- 电机 (简化): 减速器 Ø57×63 (-115..-52) + 电机体 Ø57×75 (-190..-115) ----
-    gear = cyl(comp, "减速器_Ø57x63", (-115, 0, AXLE_Z), (-52, 0, AXLE_Z), 57.0)
-    motor = cyl(comp, "电机体_Ø57x75", (-190, 0, AXLE_Z), (-115, 0, AXLE_Z), 57.0)
-    paint(gear, ["钢，油漆面层，深灰", "Steel"])
-    paint(motor, ["钢，油漆面层，深灰", "Steel"])
-    shaft = cyl(comp, "电机输出轴_Ø12x22", (-52, 0, AXLE_Z), (-30, 0, AXLE_Z), 12.0)
-    paint(shaft, ["不锈钢，拉丝", "Steel - Satin"])
-    # 键槽: 轴座深2 (Z 131.5..133.5), 毂槽深2 (Z 133.5..135.5), 键 4×4×15
-    tool = box(comp, "_shaft_keyway", 15, 4, 2, -37.5, 0, AXLE_Z + 6.0 - 1.0)
-    cut(comp, shaft, tool)
-    key = box(comp, "平键_4x4x15", 15, 4, 4, -37.5, 0, AXLE_Z + 6.0)
-    paint(key, ["钢，镀锌", "Steel"])
-
-    # ---- 隔环 OD54/ID46 ×52, 后止口 Ø57.5×1, 4×Ø5.2 BCD46 ----
-    spacer = tube(comp, "电机隔环_OD58ID44x52", (-52, 0, AXLE_Z), (0, 0, AXLE_Z), 58.0, 44.0)
-    paint(spacer, ["铝 6061", "Aluminum"])
-    tool = cyl(comp, "_ring_spigot", (-52, 0, AXLE_Z), (-51, 0, AXLE_Z), 57.5)
-    cut(comp, spacer, tool)
-    for ang in (45, 135, 225, 315):
-        a = math.radians(ang)
-        tool = cyl(comp, "_ring_m5",
-                   (-26, 16.0 * math.cos(a), AXLE_Z + 16.0 * math.sin(a)),
-                   (-26, 36.0 * math.cos(a), AXLE_Z + 36.0 * math.sin(a)),
-                   5.2)
-        cut(comp, spacer, tool)
-
-    # ---- 梅花联轴器 Ø40×60 (毂A 22 + 弹性体 6 + 毂B 32), 孔12/12 ----
-    hub_a = tube(comp, "联轴器_毂A", (-52, 0, AXLE_Z), (-30, 0, AXLE_Z), 40, 12)
-    tool = box(comp, "_hubA_keyway", 15, 4, 2, -37.5, 0, AXLE_Z + 7.0)
-    cut(comp, hub_a, tool)
-    spider = cyl(comp, "联轴器_弹性体", (-30, 0, AXLE_Z), (-24, 0, AXLE_Z), 40.0)
-    hub_b = tube(comp, "联轴器_毂B", (-24, 0, AXLE_Z), (8, 0, AXLE_Z), 40, 12)
-    paint(hub_a, ["铝，蓝色阳极电镀", "Aluminum"])
-    paint(hub_b, ["铝，蓝色阳极电镀", "Aluminum"])
-    paint(spider, ["铜，合金", "Copper"])
-
-    # ---- 轴承座 (焊于法兰板): 前护套 OD56/ID50 (8..64) + 后段 OD44/ID32 (64..96) + 油封段 OD44/ID28 (96..103) ----
-    hs_front = tube(comp, "轴承座_前护套", (8, 0, AXLE_Z), (64, 0, AXLE_Z), 64, 56)
-    hs_rear = tube(comp, "轴承座_后段", (64, 0, AXLE_Z), (96, 0, AXLE_Z), 44, 32)
-    hs_seal = tube(comp, "轴承座_油封段", (96, 0, AXLE_Z), (103, 0, AXLE_Z), 44, 28)
-    for h in (hs_front, hs_rear, hs_seal):
+    # ---- 轴承座: 护套 Ø64/Ø56 (60..68) + 后段 Ø44/Ø32 (68..96) + 油封段 Ø44/Ø28 (96..103) ----
+    collar = tube(comp, "轴承座_护套", (60, 0, AXLE_Z), (68, 0, AXLE_Z), 64, 56)
+    rear = tube(comp, "轴承座_后段", (68, 0, AXLE_Z), (96, 0, AXLE_Z), 44, 32)
+    sealh = tube(comp, "轴承座_油封段", (96, 0, AXLE_Z), (103, 0, AXLE_Z), 44, 28)
+    for h in (collar, rear, sealh):
         paint(h, ["钢，油漆面层，深灰", "Steel"])
 
-    # ---- 传动轴: Ø12 (30..96) + 轴肩 Ø16 (96..103) + Ø12 (103..160) ----
-    axle1 = cyl(comp, "传动轴_Ø12", (-24, 0, AXLE_Z), (96, 0, AXLE_Z), 12.0)
+    # ---- 传动轴 Ø12 (38..96) + 轴肩 Ø16 (96..103) + Ø12 (103..160) + 键 4×15 ----
+    axle1 = cyl(comp, "传动轴_Ø12", (38, 0, AXLE_Z), (96, 0, AXLE_Z), 12.0)
     axle2 = cyl(comp, "传动轴_轴肩Ø16", (96, 0, AXLE_Z), (103, 0, AXLE_Z), 16.0)
     axle3 = cyl(comp, "传动轴_轮端Ø12", (103, 0, AXLE_Z), (160, 0, AXLE_Z), 12.0)
     for a in (axle1, axle2, axle3):
         paint(a, ["不锈钢，拉丝", "Steel - Satin"])
+    tool = box(comp, "_axle_keyway", 15, 4, 2, 49.5, 0, AXLE_Z + 5.0)
+    cut(comp, axle1, tool)
+    key = box(comp, "传动轴_键4x4x15", 15, 4, 4, 49.5, 0, AXLE_Z + 6.0)
+    paint(key, ["钢，镀锌", "Steel"])
 
-    # ---- 7201B DB 轴承对 (简化): 外圈 32×10 ×2, 内圈 19.76×10 ×2 (76..96) ----
-    for i, (x0, tag) in enumerate(((76.0, "1"), (86.0, "2"))):
-        oring = tube(comp, "轴承外圈_%s" % tag,
-                     (x0, 0, AXLE_Z), (x0 + 10, 0, AXLE_Z), 32.0, 26.5)
-        iring = tube(comp, "轴承内圈_%s" % tag,
-                     (x0, 0, AXLE_Z), (x0 + 10, 0, AXLE_Z), 19.76, 12.0)
-        paint(oring, ["不锈钢，拉丝", "Steel - Satin"])
-        paint(iring, ["不锈钢，拉丝", "Steel - Satin"])
-
-    # ---- M12 锁母 + 垫圈 (64..76), 轻预紧由配对磨削保证 ----
-    nut = cyl(comp, "M12锁母", (64, 0, AXLE_Z), (74, 0, AXLE_Z), 20.0)
-    washer = cyl(comp, "止动垫圈", (74, 0, AXLE_Z), (76, 0, AXLE_Z), 22.0)
+    # ---- M12 锁母(68..76) + 止动垫圈(76..78) ----
+    nut = cyl(comp, "M12锁母", (68, 0, AXLE_Z), (76, 0, AXLE_Z), 20.0)
+    washer = cyl(comp, "止动垫圈", (76, 0, AXLE_Z), (78, 0, AXLE_Z), 22.0)
     paint(nut, ["钢，镀锌", "Steel"])
     paint(washer, ["钢，镀锌", "Steel"])
 
@@ -281,17 +292,17 @@ def build():
                 (96, 0, AXLE_Z), (103, 0, AXLE_Z), 28.0, 16.0)
     paint(seal, ["橡胶，黑色", "Rubber - Nitrile"])
 
-    # ---- 紧固件 ----
+    # ---- 紧固件: 2×M12 承重螺栓 + 4×M5×70 电机螺栓 ----
     for hz in (60.0, 82.0):
-        cyl(comp, "M12_螺栓头", (8, 0, hz), (20, 0, hz), 18.0)
-        cyl(comp, "M12_螺杆", (8, 0, hz), (-26, 0, hz), 12.0)
-    for ang in (45, 135, 225, 315):
+        cyl(comp, "M12_螺杆", (26, 0, hz), (60, 0, hz), 12.0)
+        cyl(comp, "M12_螺栓头", (60, 0, hz), (72, 0, hz), 18.0)
+    for ang in (0, 90, 180, 270):
         a = math.radians(ang)
         cy_, cz_ = 23.0 * math.cos(a), AXLE_Z + 23.0 * math.sin(a)
-        cyl(comp, "M5_螺杆", (8, cy_, cz_), (-58, cy_, cz_), 5.0)
-        cyl(comp, "M5_螺栓头", (8, cy_, cz_), (12, cy_, cz_), 8.5)
+        cyl(comp, "M5_螺杆", (-6, cy_, cz_), (60, cy_, cz_), 5.0)
+        cyl(comp, "M5_螺栓头", (60, cy_, cz_), (64, cy_, cz_), 8.5)
 
-    # ---- 轮胎占位 Ø255×78, 内孔 Ø12, 轮心 X=150 (轮毂/抱紧联轴器待定) ----
+    # ---- 轮胎占位 Ø255×78, 内孔 Ø12 (109..187) ----
     tire = tube(comp, "轮胎_占位_Ø255x78",
                 (109, 0, AXLE_Z), (187, 0, AXLE_Z), 255.0, 12.0, opacity=0.3)
     paint(tire, ["橡胶，黑色", "Rubber"])
@@ -301,10 +312,7 @@ def build():
     except Exception:
         pass
 
-    return {
-        "document": doc.name,
-        "bodies": comp.bRepBodies.count,
-    }
+    return {"document": doc.name, "bodies": comp.bRepBodies.count}
 
 
 result = build()
@@ -314,11 +322,11 @@ try:
     active_design = adsk.fusion.Design.cast(
         active_doc.products.itemByProductType("DesignProductType"))
     step_opts = active_design.exportManager.createSTEPExportOptions(
-        STEP_PATH, active_design.rootComponent)
+        OUT_STEP, active_design.rootComponent)
     active_design.exportManager.execute(step_opts)
     result["step_export"] = {
-        "path": STEP_PATH,
-        "size": os.path.getsize(STEP_PATH),
+        "path": OUT_STEP,
+        "size": os.path.getsize(OUT_STEP),
     }
 except Exception as exc:
     result["step_export"] = "FAIL " + str(exc)[:160]

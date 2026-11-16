@@ -209,7 +209,13 @@ def tube(comp, name, p1, p2, od, id_, opacity=None):
     )
     if sk.profiles.count < 1:
         raise RuntimeError("%s: no profiles in tube sketch" % name)
-    prof = max(sk.profiles, key=lambda p: p.areaProperties().area)
+    prof = None
+    for p in sk.profiles:
+        if p.profileLoops.count == 2:
+            prof = p
+            break
+    if prof is None:
+        prof = sk.profiles.item(0)
     ext = comp.features.extrudeFeatures.addSimple(
         prof,
         adsk.core.ValueInput.createByReal(length),
