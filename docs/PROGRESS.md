@@ -6,6 +6,30 @@
 > 硬件照片 → `hardware/`。下方历史条目中的旧路径/旧命令为当时实况, 保留不改;
 > 当前以 CLAUDE.md / README.md 的目录说明为准。
 
+## 2026-11-17 4 电机底盘开源选型调研
+
+- 双线调研(两个并行 agent, 来源均含原始 URL, 关键数据已复核):
+  - `docs/research/github_4wd_chassis.md`: GitHub 侧 11 项 (OpenMower、Acorn、
+    Agrofelis、Gribot、autoCut、farm-ng Amiga、AgRobIT/ROSIN、ArduPilot 坡地割草机、
+    PCS1000-DM4、Shore Ranger 等)。
+  - `docs/research/community_4wd_chassis.md`: 社区/商用侧 10 项 (ArduPilot 论坛、
+    Society of Robots、DigiKey、Naio Oz、VineScout、Agrofelis、Amiga 等)。
+  - `docs/research/vineyard_4wd_screening.md`: 初筛矩阵 (A~E 拓扑)。
+  - `docs/research/chassis_selection.md`: 最终结论 + 改造清单 + 待决策项。
+- 结论: 维持 v0.15 拓扑 (4× 减速电机 + 联轴器 + 传动轴 + 7201B 轴承对 + 独立轮,
+  skid steer, 前轴整体摇摆梁 + 后轴固定)。轮毂电机(Amiga/Oz/Agrofelis/VineScout)
+  因 P3 三件套不兼容排除; 4WS(Acorn) 与扭腰(autoCut) 因 P1 排除;
+  每轮独立悬挂(VineScout) 因 P1/P2 排除。
+- 调研新增发现(已并入 `hardware/chassis/DESIGN.md` §6.3/§9):
+  1. 四轮四控制器独立驱动, 同侧不并联 (ArduPilot 帖主实测教训: 并联时单轮悬空
+     使同侧另一轮失转)。
+  2. 坡道溜车风险: Amiga 官方警告断电/急停电机自由溜车, Agrofelis 配盘刹 →
+     需确认我们的电机是否带抱闸, 否则加电磁抱闸/盘刹/驻车楔块。
+- 参数基准: Naio Oz 4×110W 覆盖 150 kg 级田间作业; Agrofelis 30%上坡/40%下坡、
+  转径 1.04 m; 宽低压充气胎维持 Ø255×78。
+- 待用户决策: ① 电机编码器/抱闸 ② 后轴固定 or 摇摆 ③ 轮毂/轮胎法兰实测尺寸
+  ④ 刀盘电机参数 → 见 `chassis_selection.md` §5。
+
 ## 2026-11-02 新底盘开发启动
 
 - 停止在旧车上的原型迭代; 新方案使用四只新行走电机 + ESP32 + IMU + 欧标铝合金型材。
@@ -185,6 +209,30 @@
   fusion_coupling_model.py 同步修复。实体级干涉复检: 自制件全部 0 干涉,
   导入件与自制件无跨组件穿模(仅轴承/电机内部贴合接触)。
   导出 DriveCorner_v0.2.f3d/step/三视图 (v0.1 已删除)。
+- **4 电机底盘开源方案调研** (2026-11-17): 按用户要求检索 GitHub/论坛/开源社区
+  的 4 电机底盘方案并筛选葡萄园割草适用者。产出三份文档:
+  `docs/research/github_4wd_chassis.md`、`docs/research/community_4wd_chassis.md`、
+  `docs/research/vineyard_4wd_screening.md`。
+  结论: 满足三原则(简单可靠/标准件/复用定稿三件套)的只有
+  "4× 减速电机 + 联轴器 + 传动轴 + 7201B 轴承对 + 独立轮, skid steer"
+  一条路线, 即 v0.15 角模块拓扑; 轮毂电机直驱系(Amiga/Agrofelis/Oz/VineScout)
+  因无法复用三件套被排除, 4WS(Acorn) 因复杂被排除。吸收项: 四轮四控制器
+  独立驱动(同侧不并联)、宽低压全地形胎、30% 坡能力校核、OpenMower 安全电控借鉴。
+- **FK12 标准轴承座 + 7001A DB** (2026-11-18): 轴承座改采购标准件 FK12
+  (THK/MISUMI 通用), 内装 7001A P5 DB 配对轴承(客服确认另订)。
+  校核: DF 排列轮心 37 N·m 倾覆力矩下等效 10.3 kN 超 7001A 动载 5.4 kN 否决;
+  DB 作用点间距 19.6 mm → 2.8 倍裕量采用。新建 `fusion_fk12_model.py`,
+  按参数表建模并自检, 导出 FK12_7001A_DB_v0.1.{f3d,step,三视图}。
+- **单角驱动模块 v0.3 + 传动轴** (2026-11-19): 组合建模按用户指定固定在
+  `fusion_corner_model.py`; 轮胎建模文件重命名为 `Wheel_255x78_v0.1`;
+  **建模文件只本地存储, 不存云端**。传动轴新增(40Cr, Ø12×92, 键 4×4×15,
+  轴肩 Ø16×2, 锁母段 M12×1.0 待车螺纹)。装配: 电机+联轴器+FK12+传动轴+轮胎
+  +横梁/法兰板/紧固件, FK12 安装面 X=72、轮胎中心 X=149。修正两处简单结构
+  问题: 电机定稿键高 4mm 与定稿联轴器 2.5mm 深键槽干涉 → 改标准 4×4 键重导
+  STEP; FK12 参考轴移除(传动轴由组合提供); 轮胎抱紧联轴器按实测轴向 16..40
+  排布。校核: 悬臂 75mm/600N → 45 N·m, DB 单列等效 2.3kN(2.4x), 锁母后端
+  101.5 与抱紧联轴器 109 间隔 7.5mm 无干涉。导出 DriveCorner_v0.3.{f3d,
+  step,三视图} (v0.2 作废)。
 
 ## 项目目标
 

@@ -109,6 +109,14 @@ def paint(body, name):
             pass
 
 
+def cut(comp, target, tool):
+    coll = adsk.core.ObjectCollection.create()
+    coll.add(tool)
+    inp = comp.features.combineFeatures.createInput(target, coll)
+    inp.operation = adsk.fusion.FeatureOperations.CutFeatureOperation
+    comp.features.combineFeatures.add(inp)
+
+
 def build():
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     design = adsk.fusion.Design.cast(
@@ -124,8 +132,12 @@ def build():
     m.name = "行走电机_24V100W"
 
     # ---- output shaft: sticks OUT of the mounting face (toward -Y) ----
-    paint(cyl(m, "输出轴_Ø12x22", (0, 20, 0), (0, -2, 0), 12), "不锈钢，抛光")
-    paint(box(m, "平键_4x15", 4, 15, 4, 0, 5.5, 8), "钢")
+    shaft = cyl(m, "输出轴_Ø12x22", (0, 20, 0), (0, -2, 0), 12)
+    paint(shaft, "不锈钢，抛光")
+    # 标准 4x4 键: 轴键槽深 2.5, 键凸出 1.5 (2026-11-19 修正,
+    # 旧版 4mm 高键与定稿联轴器 2.5mm 深键槽干涉)
+    cut(m, shaft, box(m, "_轴键槽_4x2.5", 4, 15, 2.5, 0, 5.5, 4.75))
+    paint(box(m, "平键_4x4x15", 4, 15, 4, 0, 5.5, 5.5), "钢")
 
     # ---- gearbox: 63 mm, one piece including its front mounting face ----
     paint(cyl(m, "减速器_Ø57x63", (0, 20, 0), (0, 83, 0), 57),
